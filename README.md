@@ -22,6 +22,7 @@ Estamos esperando que lleguen las PCB para empezar el ensamble. El encendido ini
 | [Grupo de proyectos de Altium](VegaV1.3/Project_Group_VegaV1.3.DsnWrk) | Abre el proyecto principal y los paquetes de librerías incluidos. |
 | [Proyecto de la PCB](VegaV1.3/VegaV1.3.PrjPcb) | Esquemáticos, PCB y configuración de salidas. |
 | [Librerías](components/) | Fuentes de símbolos y huellas con sus paquetes de Altium. |
+| [Lista de componentes (Excel)](docs/Componentes-Vega.xlsx) | Cantidades, referencias y enlaces a proveedores. |
 | [Planos PDF](docs/VegaV1.3.pdf) · [Modelo STEP](docs/VegaV1.3.step) | Exportaciones de la revisión V1.3. |
 | [Gerbers V1.3](fabrication/GerberVega1.3.zip) | Paquete de fabricación original con archivos de perforación. |
 
