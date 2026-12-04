@@ -1,6 +1,6 @@
-# VEGA v1.3 — Flight Computer
+# VEGA V1.3 — Flight Computer
 
-**FC-01 · Ignitia Rocket Lab · Electrónica**
+**Ignitia Rocket Lab · Electrónica**
 
 Vega es una computadora de vuelo para cohetería estudiantil. La diseñamos para medir lo que pasa durante el vuelo, guardar los datos a bordo y enviar telemetría a tierra. El hardware combina un ESP32, sensores inerciales y barométricos, radio LoRa y almacenamiento microSD.
 
@@ -8,7 +8,7 @@ Quiero que este repo cuente la historia completa de la placa, desde el primer es
 
 ## Estado de la v1.3
 
-Estamos esperando que lleguen las PCB para empezar el ensamble. Esta revisión se va a armar **sin cámara**. El encendido inicial, la validación en banco y las pruebas de vuelo siguen pendientes.
+Estamos esperando que lleguen las PCB para empezar el ensamble. El encendido inicial, la validación en banco y las pruebas de vuelo siguen pendientes.
 
 - [x] Cerrar la revisión de hardware 1.3.
 - [ ] Recibir y ensamblar las primeras placas.
