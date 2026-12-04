@@ -1,0 +1,12 @@
+History/
+__Previews/
+Project Outputs for */
+Project Logs for */
+*.PrjPcbStructure
+*.PcbDocPreview
+*.SchDocPreview
+*.lck
+~$*
+*.bak
+.DS_Store
+Thumbs.db

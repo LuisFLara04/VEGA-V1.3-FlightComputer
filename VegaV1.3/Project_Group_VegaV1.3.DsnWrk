@@ -1,0 +1,66 @@
+[ProjectGroup]
+Version=1.0
+
+[Project1]
+ProjectPath=VegaV1.3.PrjPcb
+
+[Project2]
+ProjectPath=..\components\1N4148W\1N4148W.LibPkg
+
+[Project3]
+ProjectPath=..\components\AMS1117-3.3 (1)\AMS1117-3.3 (1).LibPkg
+
+[Project4]
+ProjectPath=..\components\AMS1117-5.0\AMS1117-5.0.LibPkg
+
+[Project5]
+ProjectPath=..\components\BMP180\BMP180.LibPkg
+
+[Project6]
+ProjectPath=..\components\CMI-1210-5-95T\CMI-1210-5-95T.LibPkg
+
+[Project7]
+ProjectPath=..\components\ESP32-DEVKITC-32E\ESP32-DEVKITC-32E.LibPkg
+
+[Project8]
+ProjectPath=..\components\HT7533-1\HT7533-1.LibPkg
+
+[Project9]
+ProjectPath=..\components\SMD-TRANSISTORS-NPN-25V-500MW_SOT-23_\SMD-TRANSISTORS-NPN-25V-500MW_SOT-23_.LibPkg
+
+[Project10]
+ProjectPath=..\components\SS8550\SS8550.LibPkg
+
+[Project11]
+ProjectPath=..\components\WP7113ID\WP7113ID.LibPkg
+
+[Project12]
+ProjectPath=..\components\PC817X2NIP1B\PC817X2NIP1B.LibPkg
+
+[Project13]
+ProjectPath=..\components\TB008A-508-04BE\TB008A-508-04BE.LibPkg
+
+[Project14]
+ProjectPath=..\components\WS2812-SMD\WS2812-SMD.LibPkg
+
+[Project15]
+ProjectPath=..\components\SKRPABE010\SKRPABE010.LibPkg
+
+[Project16]
+ProjectPath=..\components\IMU-GY-521\IMU-GY-521.LibPkg
+
+[Project17]
+ProjectPath=..\components\SD_Holder-MSD-11-A\SD_Holder-MSD-11-A.LibPkg
+
+[Project18]
+ProjectPath=..\components\Mosfet N 60v 5A - NCE6005AR - SOT-223\NCE6005AR_Mosfet_N.LibPkg
+
+[Project19]
+ProjectPath=..\components\SMA port - BWSMA-KE-Z001\SMA\SMA.LibPkg
+
+[Project20]
+ProjectPath=..\components\LED RGB - WS2812B\LED_RGB_WS2812B.LibPkg
+
+[Project21]
+ProjectPath=..\components\Antenna module - RFM95W\Antenna-RFM95W-868S2\Antenna-RFM95W-868S2.LibPkg
+

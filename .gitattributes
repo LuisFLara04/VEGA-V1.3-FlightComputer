@@ -1,0 +1,12 @@
+*.PcbDoc binary
+*.SchDoc binary
+*.PcbLib binary
+*.SchLib binary
+*.BomDoc binary
+*.pdf binary
+*.zip binary
+*.PrjPcb -text -whitespace
+*.DsnWrk -text -whitespace
+*.LibPkg -text -whitespace
+*.OutJob -text -whitespace
+*.step -text -whitespace
