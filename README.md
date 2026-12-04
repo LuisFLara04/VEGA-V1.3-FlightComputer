@@ -2,7 +2,7 @@
 
 **Ignitia Rocket Lab · Electrónica**
 
-Vega es una computadora de vuelo independiente de la computadora principal de Ignitia Rocket Lab. La diseñamos como una plataforma sencilla y modular para volar cohetes pequeños y realizar vuelos de prueba. La diseñamos para medir lo que pasa durante el vuelo, guardar los datos a bordo y enviar telemetría a tierra. El hardware combina un ESP32, sensores inerciales y barométricos, radio LoRa y almacenamiento microSD.
+Vega es una computadora de vuelo independiente de la computadora principal de Ignitia Rocket Lab. La diseñamos como una plataforma sencilla y modular para volar cohetes pequeños y realizar vuelos de prueba. Durante el vuelo, registra datos a bordo y envía telemetría a tierra. El hardware combina un ESP32, sensores inerciales y barométricos, radio LoRa y almacenamiento microSD.
 
 Quiero que este repo cuente la historia completa de la placa, desde el primer esquemático hasta los datos del primer vuelo. Por ahora, la siguiente prueba es más sencilla: tener la placa en la mesa y ver que los primeros datos tengan sentido.
 
