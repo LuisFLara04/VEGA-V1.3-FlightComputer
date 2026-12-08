@@ -1,0 +1,192 @@
+// =============================================================================
+// VEGA v1.3 Flight Computer: FlightState.h
+// PAD_IDLE -> ARMED -> BOOST -> COAST -> APOGEE -> DESCENT -> LANDED
+// Thresholds and the reasons behind them come from IGNIS heavy_13 flight data
+// (see Config.h). Barometric + acceleration thresholds, no Kalman filter.
+//
+// Interlocks:
+//   - Liftoff needs >= 1.8 g for 250 ms, or a barometric climb of >= 15 m/s
+//     for 150 ms (works with a dead IMU).
+//   - Deployment only after BOOST -> COAST, at apogee (4 falling samples) or
+//     on the apogee timeout, and only if the peak AGL reached MIN_APOGEE_AGL_M.
+//   - After a reboot in descent, firing is permitted only while still
+//     airborne: valid barometer and AGL >= MIN_APOGEE_AGL_M.
+//   - LANDED locks the pyro channels out for good.
+// =============================================================================
+#pragma once
+#include <Arduino.h>
+#include "Config.h"
+#include "FlightData.h"
+#include "Pyro.h"
+#include "Persist.h"
+#include "Sensors.h"
+
+static float    groundPa = 0;
+static bool     groundReady = false;
+static double   groundSum = 0;
+static uint16_t groundN = 0;
+
+static uint32_t stateSinceMs = 0;
+static uint32_t boostAboveSinceMs = 0;  static bool boostAbove = false;
+static uint32_t climbSinceMs = 0;       static bool climbing = false;
+static float    velBaseAlt = 0;         static uint32_t velBaseMs = 0;  static bool velHaveBase = false;
+
+static float    fallSamples[APOGEE_FALLING_SAMPLES];
+static uint8_t  fallCount = 0;
+static uint32_t lastFallSampleMs = 0;
+static double   fallSum = 0;            static uint16_t fallN = 0;   // averaged between samples
+
+static float    landedRefAlt = NAN;     static uint32_t landedSinceMs = 0;
+static bool     resumedDescent = false;
+
+static void setState(FlightData& d, FlightState s) {
+  Serial.printf("[FSM] %s -> %s at %lu ms (AGL %.1f m)\n", stateName(d.state), stateName(s),
+                (unsigned long)d.ms, d.aglM);
+  d.state = s;
+  stateSinceMs = d.ms;
+  record.state = s;
+  saveRecord();
+}
+
+// Called from setup() when the record says we were flying.
+static void flightResume(FlightData& d) {
+  groundPa = record.groundPa;
+  groundReady = groundPa > 0;
+  stateSinceMs = millis();
+  uint8_t s = record.state;
+  if (s == STATE_BOOST || s == STATE_COAST) {
+    d.state = STATE_COAST;              // apogee detection runs as normal
+  } else if (s == STATE_APOGEE || s == STATE_DESCENT) {
+    d.state = STATE_DESCENT;
+    resumedDescent = true;              // pyro sequence restarts in flightUpdate()
+  } else if (s == STATE_LANDED) {
+    d.state = STATE_LANDED;
+    pyroLockout();
+  } else {
+    d.state = STATE_PAD_IDLE;           // reset on the pad: measure ground again
+    groundReady = false;
+  }
+  d.resumed = d.state != STATE_PAD_IDLE;   // a pad reset starts a normal flight
+  if (!groundReady && d.state != STATE_PAD_IDLE) pyroLockout();   // no reference: never fire
+  Serial.printf("[FSM] RESUME from %s as %s, ground %.0f Pa, attempts %u/%u\n", stateName(s),
+                stateName(d.state), groundPa, record.attempts[0], record.attempts[1]);
+}
+
+static void updateBaroVelocity(FlightData& d) {
+  if (!d.baroValid) return;
+  if (!velHaveBase) { velBaseAlt = d.altM; velBaseMs = d.ms; velHaveBase = true; return; }
+  uint32_t dt = d.ms - velBaseMs;
+  if (dt >= BARO_VEL_WINDOW_MS) {
+    d.baroVelMps = (d.altM - velBaseAlt) * 1000.0f / dt;
+    velBaseAlt = d.altM;
+    velBaseMs = d.ms;
+  }
+}
+
+// True when the last APOGEE_FALLING_SAMPLES averaged altitudes strictly fall.
+static bool apogeeDetected(FlightData& d) {
+  if (d.baroValid) { fallSum += d.aglM; fallN++; }
+  if (d.ms - lastFallSampleMs < APOGEE_SAMPLE_MS || fallN == 0) return false;
+  lastFallSampleMs = d.ms;
+  float avg = fallSum / fallN;
+  fallSum = 0; fallN = 0;
+  for (int i = APOGEE_FALLING_SAMPLES - 1; i > 0; i--) fallSamples[i] = fallSamples[i - 1];
+  fallSamples[0] = avg;                                    // [0] = newest
+  if (fallCount < APOGEE_FALLING_SAMPLES) { fallCount++; return false; }
+  for (int i = 0; i < APOGEE_FALLING_SAMPLES - 1; i++)
+    if (fallSamples[i] >= fallSamples[i + 1]) return false;
+  return true;
+}
+
+static void startDeployment(FlightData& d, const char* why) {
+  setState(d, STATE_APOGEE);
+  if (d.maxAglM >= MIN_APOGEE_AGL_M) {
+    Serial.printf("[FSM] APOGEE (%s), peak %.1f m: deploying\n", why, d.maxAglM);
+    pyroStart(d.ms, d);
+  } else {
+    Serial.printf("[FSM] APOGEE (%s), peak %.1f m < %.1f m: NO deployment\n", why, d.maxAglM,
+                  MIN_APOGEE_AGL_M);
+    pyroLockout();
+  }
+  setState(d, STATE_DESCENT);
+}
+
+// Call every tick after readSensors(). Returns whether pyro may fire this tick.
+static bool flightUpdate(FlightData& d) {
+  if (groundReady && d.baroValid) d.aglM = altitudeFromPressure(d.pressurePa, groundPa);
+  updateBaroVelocity(d);
+  if (d.state >= STATE_BOOST && d.baroValid && d.aglM > d.maxAglM) d.maxAglM = d.aglM;
+
+  switch (d.state) {
+    case STATE_PAD_IDLE:
+      if (d.baroValid) { groundSum += d.pressurePa; groundN++; }
+      if (groundN >= GROUND_CAL_SAMPLES) {
+        groundPa = groundSum / groundN;
+        groundReady = true;
+        record.groundPa = groundPa;
+        setState(d, STATE_ARMED);
+      }
+      break;
+
+    case STATE_ARMED: {
+      // Follow slow weather drift; the 250 ms liftoff debounce barely moves it.
+      if (d.baroValid) groundPa += GROUND_TRACK_ALPHA * (d.pressurePa - groundPa);
+
+      bool accelHigh = d.imuValid && d.accelG >= BOOST_ACCEL_G;
+      if (accelHigh && !boostAbove) { boostAbove = true; boostAboveSinceMs = d.ms; }
+      if (!accelHigh) boostAbove = false;
+
+      bool climb = d.baroValid && d.baroVelMps >= BOOST_BARO_CLIMB_MPS;
+      if (climb && !climbing) { climbing = true; climbSinceMs = d.ms; }
+      if (!climb) climbing = false;
+
+      if ((boostAbove && d.ms - boostAboveSinceMs >= BOOST_DEBOUNCE_MS) ||
+          (climbing && d.ms - climbSinceMs >= BOOST_BARO_SUSTAIN_MS)) {
+        record.groundPa = groundPa;
+        d.maxAglM = d.aglM;
+        setState(d, STATE_BOOST);
+      }
+      break;
+    }
+
+    case STATE_BOOST:
+      if ((d.imuValid && d.accelG <= BURNOUT_ACCEL_G) || d.ms - stateSinceMs >= BURNOUT_TIMEOUT_MS) {
+        fallCount = 0;
+        setState(d, STATE_COAST);
+      }
+      break;
+
+    case STATE_COAST:
+      if (apogeeDetected(d)) startDeployment(d, "baro");
+      else if (d.ms - stateSinceMs >= APOGEE_TIMEOUT_MS) startDeployment(d, "timeout");
+      break;
+
+    case STATE_APOGEE:                 // transient, normally passed in one tick
+      setState(d, STATE_DESCENT);
+      break;
+
+    case STATE_DESCENT:
+      if (resumedDescent) {            // reboot under the parachute
+        resumedDescent = false;
+        pyroStart(d.ms, d);
+      }
+      // Landed: absolute altitude steady within 2 m for 5 s (needs no ground reference).
+      if (d.baroValid) {
+        if (isnan(landedRefAlt) || fabsf(d.altM - landedRefAlt) > LANDED_ALT_DELTA_M) {
+          landedRefAlt = d.altM;
+          landedSinceMs = d.ms;
+        } else if (d.ms - landedSinceMs >= LANDED_STABLE_MS && !pyroActive) {
+          pyroLockout();
+          setState(d, STATE_LANDED);
+        }
+      }
+      break;
+
+    case STATE_LANDED:
+      break;
+  }
+
+  bool airborne = d.baroValid && groundReady && d.aglM >= MIN_APOGEE_AGL_M;
+  bool normalDeploy = !d.resumed && d.maxAglM >= MIN_APOGEE_AGL_M;
+  return d.state == STATE_DESCENT && (normalDeploy || airborne);
+}

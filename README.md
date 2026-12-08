@@ -1,47 +1,252 @@
-# VEGA V1.3 — Flight Computer
+# VEGA v1.3 Flight Computer
+### Ignitia Rocket Lab · Tecnológico de Monterrey GDL
 
-**Ignitia Rocket Lab · Electrónica**
+---
 
-Vega es una computadora de vuelo independiente de la computadora principal de Ignitia Rocket Lab. La diseñamos como una plataforma sencilla y modular para volar cohetes pequeños y realizar vuelos de prueba. Durante el vuelo, registra datos a bordo y envía telemetría a tierra. El hardware combina un ESP32, sensores inerciales y barométricos, radio LoRa y almacenamiento microSD.
+> *A simpler IGNIS, designed and built by the new generation of the electronics division.*
 
-Quiero que este repo cuente la historia completa de la placa, desde el primer esquemático hasta los datos del primer vuelo. Por ahora, la siguiente prueba es más sencilla: tener la placa en la mesa y ver que los primeros datos tengan sentido.
+---
 
-## Estado de la V1.3
+## What is this?
 
-Ya llegaron las primeras PCB y el ensamble está en curso. El encendido inicial, la validación en banco y las pruebas de vuelo siguen pendientes.
+VEGA is a simplified version of IGNIS v2, Ignitia Rocket Lab's SRAD (Student Researched and
+Developed) flight computer. It is designed by the newer members of the electronics division,
+as a modular platform for small rockets and test flights. It is independent of the team's main
+flight computer.
 
-- [x] Cerrar la revisión de hardware V1.3.
-- [x] Recibir las primeras placas.
-- [ ] Completar el ensamble de las primeras placas.
-- [ ] Validar alimentación, lectura de sensores, registro en microSD y enlace LoRa en banco.
-- [ ] Documentar resultados y preparar la validación de vuelo.
+It flies the full mission from the pad to recovery: barometric and inertial sensing, apogee
+detection, a single parachute deployment with a backup charge, LoRa telemetry to the MAGNIS
+ground station, and flight data logging to microSD. Telemetry and logging stay on after landing,
+so the team can track the rocket down.
 
-## Ensamble · 7 de diciembre de 2026
+---
+
+## Hardware at a Glance
+
+| Block | Component |
+|---|---|
+| MCU | ESP32-DevKitC-32E (ESP32-WROOM-32E) |
+| RF Telemetry | RFM95W · 915 MHz LoRa · SMA antenna port (BWSMA-KE-Z001) |
+| Barometer | BMP180 |
+| IMU | MPU-6050 (GY-521 module) · 6-DOF |
+| Storage | MicroSD (MSD-11-A) · SPI · card detect |
+| Power | Dual AMS1117 series · VBAT → 5 V → 3.3 V · battery voltage monitoring |
+| Battery | 9 V (one, or two in parallel) |
+| Pyro | 2 channels, optically isolated (PC817) MOSFET deployment (NCE6005AR) with continuity sensing |
+| Indicators | 3× WS2812B RGB · MLT-8530 piezo buzzer |
+| Arming | Remove-before-flight pin on the battery line |
+| PCB | Altium Designer · JLCPCB fabrication |
+
+---
+
+## System Architecture
+
+```mermaid
+flowchart TD
+    BAT[VBAT<br/>9 V battery] --> RBF[RBF pin]
+    RBF --> LDO5[AMS1117-5.0<br/>VBAT to 5 V]
+    LDO5 --> LDO33[AMS1117-3.3<br/>5 V to 3.3 V]
+    LDO33 --> RAIL33[3.3 V rail]
+
+    RAIL33 --> MCU[ESP32-DevKitC-32E]
+    RBF --> VMON[Battery voltage divider<br/>100k / 47k]
+    VMON --> MCU
+
+    RAIL33 --> BARO[BMP180 barometer]
+    RAIL33 --> IMU[MPU-6050 IMU]
+    BARO -- I2C --> MCU
+    IMU -- I2C --> MCU
+
+    MCU <-- SPI --> SD[MicroSD]
+    MCU <-- SPI --> LORA[RFM95W LoRa<br/>915 MHz]
+    LORA --> ANT[SMA antenna]
+
+    MCU --> PYRO[2 × optically isolated<br/>pyro channels]
+    RBF --> PYRO
+    PYRO --> CONT[Continuity sensing]
+    CONT --> MCU
+
+    MCU --> IND[3 × WS2812B · piezo buzzer]
+```
+
+---
+
+## Firmware
+
+The flight firmware is in [`firmware/FC_Vega-v1/`](firmware/FC_Vega-v1/): one main sketch and one `.h` file per block.
+
+| File | What it does |
+|---|---|
+| [`FC_Vega-v1.ino`](firmware/FC_Vega-v1/FC_Vega-v1.ino) | `setup()` and the 50 Hz main loop |
+| [`Config.h`](firmware/FC_Vega-v1/Config.h) | Pin map and every tunable constant |
+| [`FlightData.h`](firmware/FC_Vega-v1/FlightData.h) | Shared data struct and flight states |
+| [`Sensors.h`](firmware/FC_Vega-v1/Sensors.h) | BMP180 and MPU-6050 drivers, battery, continuity |
+| [`FlightState.h`](firmware/FC_Vega-v1/FlightState.h) | Liftoff, burnout, apogee and landing detection |
+| [`Pyro.h`](firmware/FC_Vega-v1/Pyro.h) | CH1 primary + CH2 backup deployment sequence |
+| [`Persist.h`](firmware/FC_Vega-v1/Persist.h) | Flight record that survives a reset |
+| [`Logger.h`](firmware/FC_Vega-v1/Logger.h) | CSV log on the microSD |
+| [`Telemetry.h`](firmware/FC_Vega-v1/Telemetry.h) | LoRa packet for the MAGNIS ground station |
+| [`Status.h`](firmware/FC_Vega-v1/Status.h) | LEDs and buzzer |
+
+**Build:** Arduino IDE, board **ESP32 Dev Module** (Arduino-ESP32 core 3.x). The only library is
+**LoRa** by Sandeep Mistry. The sensor and LED drivers are in the sketch, so nothing else needs installing.
+
+### Flight sequence
+
+`PAD_IDLE → ARMED → BOOST → COAST → APOGEE → DESCENT → LANDED`
+
+- **Pad:** the RBF pin powers the board, so a powered board is **live pyro**. The board measures ground pressure for about 1 s, then waits for liftoff.
+- **Liftoff:** ≥ 1.8 g for 250 ms, or a barometric climb ≥ 15 m/s for 150 ms if the IMU fails.
+- **Apogee:** 4 falling altitude samples, 50 ms apart, after burnout. A 20 s timeout from burnout deploys anyway. Re-tune `APOGEE_TIMEOUT_MS` from OpenRocket before every flight.
+- **Deployment:** same scheme as IGNIS v5.
+  - CH1 (primary) fires a 500 ms pulse, and CH2 (backup, same parachute) fires as soon as CH1's pulse ends.
+  - If a channel still reads continuity after its pulse, it is fired again, up to 3 attempts per channel.
+  - Both gates are never on at the same time.
+- **Interlock:** no channel fires unless the rocket climbed at least 30 m above the pad.
+- **After landing:** the pyro channels are locked out. The microSD keeps logging at 1 Hz, LoRa keeps transmitting and the buzzer chirps every 2 s until the RBF is inserted again.
+
+### In-flight reset
+
+At LASC 2026, IGNIS rebooted when the e-match fired. On reboot, it measured "ground" again in
+the air and started a new log file. VEGA saves a flight record (flight state, ground pressure,
+pyro attempts and log file number) in RTC memory and in flash. After any reset other than a
+power-on (the RBF), it continues the same flight:
+
+| Reset during | VEGA continues as |
+|---|---|
+| Boost or coast | Coast: apogee is detected and the parachute deploys as normal |
+| Descent | Descent: the sequence resumes. A channel that never fired is fired, and an intact e-match is retried, only while still ≥ 30 m above the pad |
+| After landing | Landed: logging and telemetry only, pyro locked out |
+| On the pad | Normal start: ground pressure is measured again |
+
+The log continues in the same file. The `boot` and `reset_reason` columns show where the reset happened.
+
+### Indicators
+
+| LED | Meaning |
+|---|---|
+| LED1 | Sensors: green = BMP180 + MPU-6050, yellow = one, red = none |
+| LED2 | Storage and radio: green = SD + LoRa, yellow = one, red = none |
+| LED3 | State: white = measuring ground, **red = armed**, blue = boost/coast, orange = descent, green = landed |
+
+On the pad, the buzzer beeps the continuity code every 3 s. It works like the RRC3 continuity beeps:
+
+| Beeps | Continuity |
+|---|---|
+| 1 beep | CH1 only |
+| 2 beeps | CH2 only |
+| 3 beeps | Both channels |
+| 1 long beep | No continuity |
+
+### Telemetry
+
+VEGA sends the same 98-byte packet as IGNIS on the MAGNIS `ROCKET` profile:
+
+| Setting | Value |
+|---|---|
+| Frequency | 915 MHz |
+| LoRa settings | SF9, BW 125 kHz, CR 4/5 |
+| Sync word | 0x12 |
+| CRC | On |
+| Rate | One packet every 600 ms in flight, every 1 s on the pad and after landing |
+
+VEGA has no GPS, so the GPS fields are empty. The last altitude and the signal strength at the ground station are what lead the team to the rocket.
+
+### Pin map
+
+| Net | GPIO | Net | GPIO |
+|---|---|---|---|
+| PYRO_CH1_GATE | IO27 | SD_CS | IO13 |
+| PYRO_CH2_GATE | IO14 | SD_DETECT | IO32 |
+| PYRO_CH1_CONT | IO35 | SNS_SPI SCK / MISO / MOSI | IO18 / IO19 / IO23 |
+| PYRO_CH2_CONT | IO39 | RFM95W CS / RESET / INT | IO5 / IO17 / IO16 |
+| VBAT_MON | IO34 | SNS_I2C SDA / SCL | IO21 / IO22 |
+| BUZZER | IO25 | MPU6050_INT | IO33 (not used) |
+| WS2812 | IO26 | | |
+
+---
+
+## Status
+
+The first PCBs have arrived and assembly is in progress. The firmware compiles but has **not
+been tested on hardware yet**. Nothing here is approved for flight.
+
+- [x] Close the V1.3 hardware review.
+- [x] Receive the first boards.
+- [x] Write the flight firmware.
+- [ ] Finish assembling the first boards.
+- [ ] Bench validation: power, sensors, microSD logging, LoRa link to MAGNIS.
+- [ ] Bench test the pyro channels with a test load in place of an e-match: no firing at power-up (IO14), the MOSFET switches fully with the reduced gate drive, and the board survives the firing current on a 9 V battery.
+- [ ] Document the results and prepare flight validation.
+
+**Hardware notes for the next revision**
+
+- The gate optocouplers (U1, U3) have no series resistor. The firmware lowers the GPIO drive strength to compensate. Add a resistor on the next revision.
+- The pyro channels and the regulators share VBAT. A sag while an e-match fires can reset the ESP32; the firmware now survives it, but a bulk capacitor or a separate pyro battery would prevent it.
+
+**Planned:** a shorter, text-based telemetry packet (easier to read on a serial monitor and faster to send), together with a matching update to MAGNIS.
+
+---
+
+## Assembly · December 7, 2026
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/ensamble/2026-12-07/ensamble-frente.jpg" alt="Frente de Vega V1.3"></td>
-    <td width="50%"><img src="docs/ensamble/2026-12-07/ensamble-reverso.jpg" alt="Reverso de Vega V1.3"></td>
+    <td width="50%"><img src="docs/ensamble/2026-12-07/ensamble-frente.jpg" alt="VEGA V1.3 front"></td>
+    <td width="50%"><img src="docs/ensamble/2026-12-07/ensamble-reverso.jpg" alt="VEGA V1.3 back"></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/ensamble/2026-12-07/pcb-en-soporte.jpg" alt="PCB en el soporte de banco"></td>
-    <td width="50%"><img src="docs/ensamble/2026-12-07/placas-en-horno.jpg" alt="Placas en el horno de ensamble"></td>
+    <td width="50%"><img src="docs/ensamble/2026-12-07/pcb-en-soporte.jpg" alt="PCB on the bench holder"></td>
+    <td width="50%"><img src="docs/ensamble/2026-12-07/placas-en-horno.jpg" alt="Boards in the reflow oven"></td>
   </tr>
 </table>
 
-## Archivos
+---
 
-| Archivo o carpeta | Contenido |
-| --- | --- |
-| [Grupo de proyectos de Altium](VegaV1.3/Project_Group_VegaV1.3.DsnWrk) | Abre el proyecto principal y los paquetes de librerías incluidos. |
-| [Proyecto de la PCB](VegaV1.3/VegaV1.3.PrjPcb) | Esquemáticos, PCB y configuración de salidas. |
-| [Librerías](components/) | Fuentes de símbolos y huellas con sus paquetes de Altium. |
-| [Lista de componentes (Excel)](docs/Componentes-Vega.xlsx) | Cantidades, referencias y enlaces a proveedores. |
-| [Planos PDF](docs/VegaV1.3.pdf) · [Modelo STEP](docs/VegaV1.3.step) | Exportaciones de la revisión V1.3. |
-| [Gerbers V1.3](fabrication/GerberVega1.3.zip) | Paquete de fabricación original con archivos de perforación. |
+## Project Structure
 
-Para abrir el diseño en Altium Designer, conserva la estructura de carpetas y abre el grupo desde `VegaV1.3/`.
+```
+VEGA-v1_FlightComputer/
+├── VegaV1.3/                  Altium project (open Project_Group_VegaV1.3.DsnWrk)
+│   ├── Main.SchDoc
+│   ├── Power.SchDoc
+│   ├── Sensors.SchDoc
+│   ├── Storage.SchDoc
+│   ├── LoRa.SchDoc
+│   ├── Pyros.SchDoc
+│   ├── status_indicators.SchDoc
+│   └── VegaV1.3.PcbDoc
+├── components/                Symbol and footprint libraries
+├── firmware/
+│   └── FC_Vega-v1/            Flight firmware
+├── docs/
+│   ├── VegaV1.3.pdf           Schematics
+│   ├── VegaV1.3.step          3D model
+│   ├── Componentes-Vega.xlsx  Parts list
+│   └── ensamble/              Assembly photos
+└── fabrication/
+    └── GerberVega1.3.zip
+```
 
-## Créditos
+Keep the folder structure when opening the design in Altium Designer.
 
-Luis Lara y Julián Yáñez · Electrónica, Ignitia Rocket Lab.
+---
+
+## Design & Development
+
+**Hardware Design:** Luis Lara · Julián Yáñez  
+Electronics Division, Ignitia Rocket Lab
+
+**Avionics & Electronics Lead:** [Emilio Guadarrama](https://github.com/Emilio-Guadarrama)  
+Vice President, Ignitia Rocket Lab
+
+## Team
+
+**Ignitia Rocket Lab**  
+Tecnológico de Monterrey, Campus Guadalajara
+
+📧 ignitia.rocketlab@gmail.com
+
+---
+
+*VEGA is a fully student-designed system, built by the next generation of the team.*

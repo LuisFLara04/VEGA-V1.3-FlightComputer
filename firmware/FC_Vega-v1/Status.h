@@ -1,0 +1,107 @@
+// =============================================================================
+// VEGA v1.3 Flight Computer: Status.h
+// 3 x WS2812B (driven by the ESP32 RMT peripheral, no library) and the buzzer.
+//
+//   LED1  sensors      green = BMP180 + MPU6050 OK, yellow = one, red = none
+//   LED2  SD / LoRa    green = both OK,             yellow = one, red = none
+//   LED3  flight state white = PAD_IDLE (measuring ground), red = ARMED (pyro live),
+//                      blue = BOOST / COAST, orange = DESCENT, green = LANDED
+//
+//   Buzzer on the pad, every 3 s (continuity code, as the RRC3):
+//     1 beep = CH1 only, 2 beeps = CH2 only, 3 beeps = both, 1 long = none
+//   Silent in flight. After landing: a chirp every 2 s to help find the rocket.
+// =============================================================================
+#pragma once
+#include <Arduino.h>
+#include "Config.h"
+#include "FlightData.h"
+
+static bool ledReady = false;
+
+static void ledsBegin() {
+  ledReady = rmtInit(LED_PIN, RMT_TX_MODE, RMT_MEM_NUM_BLOCKS_1, 10000000);   // 100 ns ticks
+}
+
+// colors: 0xRRGGBB, scaled by LED_BRIGHTNESS. WS2812B wants G, R, B order.
+static void ledsShow(const uint32_t colors[3]) {
+  if (!ledReady) return;
+  rmt_data_t bits[72];
+  int k = 0;
+  for (int led = 0; led < 3; led++) {
+    uint8_t r = ((colors[led] >> 16) & 0xFF) * LED_BRIGHTNESS / 255;
+    uint8_t g = ((colors[led] >> 8) & 0xFF) * LED_BRIGHTNESS / 255;
+    uint8_t b = (colors[led] & 0xFF) * LED_BRIGHTNESS / 255;
+    uint32_t grb = ((uint32_t)g << 16) | ((uint32_t)r << 8) | b;
+    for (int i = 23; i >= 0; i--) {
+      bool one = (grb >> i) & 1;
+      bits[k].level0 = 1;
+      bits[k].duration0 = one ? 8 : 4;    // 0.8 / 0.4 us high
+      bits[k].level1 = 0;
+      bits[k].duration1 = one ? 4 : 8;    // 0.4 / 0.8 us low
+      k++;
+    }
+  }
+  rmtWrite(LED_PIN, bits, 72, RMT_WAIT_FOR_EVER);
+}
+
+static uint32_t levelColor(int ok, int total) {
+  if (ok == total) return 0x00FF00;
+  return ok > 0 ? 0xFFA000 : 0xFF0000;
+}
+
+static uint32_t stateColor(uint8_t s) {
+  switch (s) {
+    case STATE_PAD_IDLE: return 0xFFFFFF;
+    case STATE_ARMED:    return 0xFF0000;
+    case STATE_BOOST:
+    case STATE_COAST:    return 0x0000FF;
+    case STATE_APOGEE:
+    case STATE_DESCENT:  return 0xFF6000;
+    case STATE_LANDED:   return 0x00FF00;
+    default:             return 0x000000;
+  }
+}
+
+static void statusBegin() {
+  pinMode(BUZZER_PIN, OUTPUT);
+  digitalWrite(BUZZER_PIN, LOW);
+  ledsBegin();
+}
+
+static void statusUpdate(const FlightData& d, bool baroPresent, bool imuPresent) {
+  static uint32_t lastLedMs = 0, cycleStartMs = 0;
+  static uint8_t beepsLeft = 0;
+  static uint32_t nextBeepMs = 0;
+  uint32_t now = millis();
+
+  if (now - lastLedMs >= 250) {
+    lastLedMs = now;
+    uint32_t c[3] = {
+      levelColor((baroPresent && d.baroValid) + (imuPresent && d.imuValid), 2),
+      levelColor(d.sdLogging + d.loraOk, 2),
+      stateColor(d.state)};
+    ledsShow(c);
+  }
+
+  // Buzzer. tone() with a duration is non-blocking.
+  bool pad = d.state <= STATE_ARMED;
+  bool landed = d.state == STATE_LANDED;
+  if (!pad && !landed) return;
+  uint32_t period = pad ? 3000 : 2000;
+  if (now - cycleStartMs >= period) {
+    cycleStartMs = now;
+    if (landed) {
+      tone(BUZZER_PIN, BUZZER_FREQ_HZ, 200);
+      return;
+    }
+    uint8_t code = (d.cont1 ? 1 : 0) + (d.cont2 ? 2 : 0);
+    if (code == 0) { tone(BUZZER_PIN, BUZZER_FREQ_HZ, 800); return; }
+    beepsLeft = code;
+    nextBeepMs = now;
+  }
+  if (beepsLeft && now >= nextBeepMs) {
+    tone(BUZZER_PIN, BUZZER_FREQ_HZ, 120);
+    beepsLeft--;
+    nextBeepMs = now + 370;
+  }
+}
