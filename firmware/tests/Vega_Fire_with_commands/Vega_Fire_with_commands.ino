@@ -53,6 +53,16 @@ float readVbat() {
   return analogReadMilliVolts(VBAT_PIN) * VBAT_DIVIDER / 1000.0f;
 }
 
+// The e-match, the continuity opto and the gate driver all run from VBAT.
+// On USB alone VBAT only shows ~2 V leaking back through the regulators,
+// so continuity reads LOW and firing does nothing.
+const float VBAT_MIN_PYRO_V = 6.0f;
+void warnIfNoBattery() {
+  if (readVbat() < VBAT_MIN_PYRO_V)
+    Serial.printf("WARNING: VBAT %.2f V. No battery? Continuity and firing need the battery "
+                  "connected and switched on; USB alone cannot power the pyro circuit.\n", readVbat());
+}
+
 const char* resetReasonName(esp_reset_reason_t r) {
   switch (r) {
     case ESP_RST_POWERON:  return "POWERON";
@@ -111,6 +121,7 @@ void setup() {
   Serial.println("BOTH GATES FORCED LOW (SAFE) ON BOOT.");
   Serial.printf("Selected: CH%d | gate drive strength: %d | VBAT %.2f V\n", channel + 1, driveCap,
                 readVbat());
+  warnIfNoBattery();
   printMenu();
 }
 
@@ -230,6 +241,7 @@ void loop() {
           lastCountdownPrint = 0;
           Serial.printf("ARMED CH%d. 20 s countdown started. Send 'd' anytime to abort.\n",
                         channel + 1);
+          warnIfNoBattery();
         }
         break;
       case 'd': disarm("manual"); break;
