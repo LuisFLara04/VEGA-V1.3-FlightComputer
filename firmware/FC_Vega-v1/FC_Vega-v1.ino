@@ -123,9 +123,10 @@ void loop() {
 
   if (now - lastPrintMs >= SERIAL_STATUS_MS) {
     lastPrintMs = now;
-    Serial.printf("%s | AGL %.1f m (max %.1f) | v %.1f m/s | %.2f g | %.0f Pa | VBAT %.2f V | "
+    Serial.printf("%s | AGL %.1f m (max %.1f) | v %.1f m/s | %.2f g | %.0f Pa %.1f C | VBAT %.2f V | "
                   "cont %d%d | att %u/%u | SD %d | LoRa %d\n",
                   stateName(fd.state), fd.aglM, fd.maxAglM, fd.baroVelMps, fd.accelG, fd.pressurePa,
-                  fd.vbat, fd.cont1, fd.cont2, fd.attempts1, fd.attempts2, fd.sdLogging, fd.loraOk);
+                  fd.baroTempC, fd.vbat, fd.cont1, fd.cont2, fd.attempts1, fd.attempts2, fd.sdLogging,
+                  fd.loraOk);
   }
 }

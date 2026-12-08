@@ -96,6 +96,10 @@ fires either channel, or the full CH1 → CH2 flight sequence, from the Serial M
 arming countdown. It reports continuity, VBAT sag during the pulse and the reset reason after a
 reboot. Use a bulb or test load, never a charge.
 
+**Barometer check:** [`firmware/tests/Vega_BMP180_check/`](firmware/tests/Vega_BMP180_check/Vega_BMP180_check.ino)
+scans the I2C bus and prints the BMP180 chip ID, its factory calibration and raw readings, to tell a
+sensor fault from a firmware fault.
+
 ### Flight sequence
 
 `PAD_IDLE → ARMED → BOOST → COAST → APOGEE → DESCENT → LANDED`

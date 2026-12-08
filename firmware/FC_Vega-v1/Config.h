@@ -42,7 +42,9 @@
 #define I2C_CLOCK_HZ       400000
 #define I2C_TIMEOUT_MS     50
 #define I2C_FAIL_RECOVERY  10       // consecutive failed ticks before bus recovery
+#ifndef BMP180_OSS
 #define BMP180_OSS         1        // ~7.5 ms per pressure read, fits the 20 ms tick
+#endif
 #define BMP180_TEMP_EVERY_MS 1000   // temperature only changes slowly
 #define SEA_LEVEL_PA       101325.0f
 #define VBAT_DIVIDER       (147.0f / 47.0f)

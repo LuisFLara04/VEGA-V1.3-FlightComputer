@@ -68,6 +68,13 @@ static bool bmpBegin() {
   if (!i2cRead(BMP180_ADDR, 0xD0, &id, 1) || id != 0x55) return false;
   uint8_t c[22];
   if (!i2cRead(BMP180_ADDR, 0xAA, c, 22)) return false;
+  for (int i = 0; i < 22; i += 2) {                         // datasheet: never 0x0000 or 0xFFFF
+    uint16_t w = (c[i] << 8) | c[i + 1];
+    if (w == 0x0000 || w == 0xFFFF) {
+      Serial.printf("[BARO] invalid calibration word at 0x%02X\n", 0xAA + i);
+      return false;
+    }
+  }
   auto s16 = [&](int i) { return (int16_t)((c[i] << 8) | c[i + 1]); };
   bmpAC1 = s16(0);  bmpAC2 = s16(2);  bmpAC3 = s16(4);
   bmpAC4 = (uint16_t)s16(6); bmpAC5 = (uint16_t)s16(8); bmpAC6 = (uint16_t)s16(10);
