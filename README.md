@@ -8,15 +8,26 @@ Quiero que este repo cuente la historia completa de la placa, desde el primer es
 
 ## Estado de la V1.3
 
-Ya llegaron las primeras PCB y arrancó el ensamble. Las fotos del 7 de diciembre de 2026 muestran una placa en el soporte, dos placas en el horno y el frente y reverso de una unidad parcialmente ensamblada. El encendido inicial, la validación en banco y las pruebas de vuelo siguen pendientes.
-
-[Ver las fotos del ensamble del 7 de diciembre](docs/ensamble/2026-12-07/README.md).
+Ya llegaron las primeras PCB y el ensamble está en curso. El encendido inicial, la validación en banco y las pruebas de vuelo siguen pendientes.
 
 - [x] Cerrar la revisión de hardware V1.3.
 - [x] Recibir las primeras placas.
 - [ ] Completar el ensamble de las primeras placas.
 - [ ] Validar alimentación, lectura de sensores, registro en microSD y enlace LoRa en banco.
 - [ ] Documentar resultados y preparar la validación de vuelo.
+
+## Ensamble · 7 de diciembre de 2026
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/ensamble/2026-12-07/ensamble-frente.jpg" alt="Frente de Vega V1.3"></td>
+    <td width="50%"><img src="docs/ensamble/2026-12-07/ensamble-reverso.jpg" alt="Reverso de Vega V1.3"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/ensamble/2026-12-07/pcb-en-soporte.jpg" alt="PCB en el soporte de banco"></td>
+    <td width="50%"><img src="docs/ensamble/2026-12-07/placas-en-horno.jpg" alt="Placas en el horno de ensamble"></td>
+  </tr>
+</table>
 
 ## Archivos
 
