@@ -189,7 +189,9 @@ been tested on hardware yet**. Nothing here is approved for flight.
 - [x] Write the flight firmware.
 - [ ] Finish assembling the first boards.
 - [ ] Bench validation: power, sensors, microSD logging, LoRa link to MAGNIS.
-- [ ] Bench test the pyro channels with a test load in place of an e-match: no firing at power-up (IO14), the MOSFET switches fully with the reduced gate drive, and the board survives the firing current on a 9 V battery.
+- [x] Pyro bench test (December 2026): both channels fired e-matches with the reduced gate drive, and the board did not reset on a 9 V battery (VBAT 8.4 V dropped to 5.2 V during the pulse).
+- [ ] Confirm CH2 does not fire while the ESP32 boots with the battery already connected (IO14 boot glitch).
+- [ ] BMP180 on the first board reads ~640 hPa and drifting instead of ~845 hPa. I2C, chip ID, calibration and temperature are fine, so the sensor itself is suspect (contamination after cleaning, or heat damage).
 - [ ] Document the results and prepare flight validation.
 
 **Hardware notes for the next revision**
