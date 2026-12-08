@@ -8,10 +8,13 @@ Quiero que este repo cuente la historia completa de la placa, desde el primer es
 
 ## Estado de la V1.3
 
-Estamos esperando que lleguen las PCB para empezar el ensamble. El encendido inicial, la validación en banco y las pruebas de vuelo siguen pendientes.
+Ya llegaron las primeras PCB y arrancó el ensamble. Las fotos del 7 de diciembre de 2026 muestran una placa en el soporte, dos placas en el horno y el frente y reverso de una unidad parcialmente ensamblada. El encendido inicial, la validación en banco y las pruebas de vuelo siguen pendientes.
+
+[Ver las fotos del ensamble del 7 de diciembre](docs/ensamble/2026-12-07/README.md).
 
 - [x] Cerrar la revisión de hardware V1.3.
-- [ ] Recibir y ensamblar las primeras placas.
+- [x] Recibir las primeras placas.
+- [ ] Completar el ensamble de las primeras placas.
 - [ ] Validar alimentación, lectura de sensores, registro en microSD y enlace LoRa en banco.
 - [ ] Documentar resultados y preparar la validación de vuelo.
 
