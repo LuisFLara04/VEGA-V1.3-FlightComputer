@@ -91,6 +91,11 @@ The flight firmware is in [`firmware/FC_Vega-v1/`](firmware/FC_Vega-v1/): one ma
 **Build:** Arduino IDE, board **ESP32 Dev Module** (Arduino-ESP32 core 3.x). The only library is
 **LoRa** by Sandeep Mistry. The sensor and LED drivers are in the sketch, so nothing else needs installing.
 
+**Pyro bench test:** [`firmware/tests/Vega_Fire_with_commands/`](firmware/tests/Vega_Fire_with_commands/Vega_Fire_with_commands.ino)
+fires either channel, or the full CH1 → CH2 flight sequence, from the Serial Monitor after a 20 s
+arming countdown. It reports continuity, VBAT sag during the pulse and the reset reason after a
+reboot. Use a bulb or test load, never a charge.
+
 ### Flight sequence
 
 `PAD_IDLE → ARMED → BOOST → COAST → APOGEE → DESCENT → LANDED`
@@ -218,7 +223,8 @@ VEGA-v1_FlightComputer/
 │   └── VegaV1.3.PcbDoc
 ├── components/                Symbol and footprint libraries
 ├── firmware/
-│   └── FC_Vega-v1/            Flight firmware
+│   ├── FC_Vega-v1/            Flight firmware
+│   └── tests/                 Bench test sketches
 ├── docs/
 │   ├── VegaV1.3.pdf           Schematics
 │   ├── VegaV1.3.step          3D model
