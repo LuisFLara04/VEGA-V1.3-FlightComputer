@@ -154,6 +154,10 @@ VEGA sends the same 98-byte packet as IGNIS on the MAGNIS `ROCKET` profile:
 | Sync word | 0x12 |
 | CRC | On |
 | Rate | One packet every 600 ms in flight, every 1 s on the pad and after landing |
+| TX power | 20 dBm from liftoff to landing, 17 dBm on the pad and after landing |
+
+The SX1276 datasheet limits +20 dBm to a 1% duty cycle, and VEGA transmits most of the time, so the
+high-power mode is used only during the few minutes of flight.
 
 VEGA has no GPS, so the GPS fields are empty. The last altitude and the signal strength at the ground station are what lead the team to the rocket.
 

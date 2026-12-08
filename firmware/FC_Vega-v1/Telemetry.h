@@ -7,7 +7,8 @@
 // fields go out as NaN / 0 and MAGNIS shows no fix.
 //
 // Time on air for 98 bytes at SF9 is ~533 ms, so the flight rate is one packet
-// every 600 ms. Sending is non-blocking: if the radio is still transmitting,
+// every 600 ms. TX power: 20 dBm from liftoff to landing, 17 dBm otherwise
+// (see Config.h for the datasheet duty-cycle limit). Sending is non-blocking: if the radio is still transmitting,
 // this cycle is skipped. Telemetry never stops, including after landing.
 //
 // Library: "LoRa" by Sandeep Mistry (0.8.0). SD and LoRa share the SPI bus;
@@ -56,6 +57,7 @@ static_assert(sizeof(TelemetryPacket) == 98, "TelemetryPacket must stay 98 bytes
 
 static uint32_t tlmSeq = 0;
 static uint32_t tlmBusySinceMs = 0;
+static int      tlmPowerDbm = LORA_TX_POWER_DBM;
 
 static bool telemetryBegin(FlightData& d) {
   LoRa.setPins(LORA_CS_PIN, LORA_RST_PIN, LORA_DIO0_PIN);
@@ -88,6 +90,15 @@ static void telemetrySend(const FlightData& d) {
     return;
   }
   tlmBusySinceMs = 0;
+
+  // beginPacket() left the radio in standby, so the PA can be changed now.
+  bool flying = d.state >= STATE_BOOST && d.state <= STATE_DESCENT;
+  int power = flying ? LORA_TX_POWER_FLIGHT_DBM : LORA_TX_POWER_DBM;
+  if (power != tlmPowerDbm) {
+    LoRa.setTxPower(power, PA_OUTPUT_PA_BOOST_PIN);
+    tlmPowerDbm = power;
+    Serial.printf("[LORA] TX power %d dBm\n", power);
+  }
 
   TelemetryPacket p{};
   p.seq = tlmSeq++;

@@ -88,7 +88,11 @@
 #define LORA_CR_DENOM             5
 #define LORA_SYNC_WORD            0x12
 #define LORA_PREAMBLE             8
-#define LORA_TX_POWER_DBM         17      // PA_BOOST
+// PA_BOOST. The SX1276 datasheet limits +20 dBm to a 1% duty cycle; Vega
+// transmits ~89% of the time in flight, so 20 dBm is used only from liftoff
+// to landing (a few minutes) and 17 dBm on the pad and after landing.
+#define LORA_TX_POWER_DBM         17      // pad and after landing
+#define LORA_TX_POWER_FLIGHT_DBM  20      // BOOST to DESCENT
 #define LORA_SPI_HZ               4000000
 #define LORA_TX_STUCK_MS          2000
 
