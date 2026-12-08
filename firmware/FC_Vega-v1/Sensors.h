@@ -88,12 +88,16 @@ static bool bmpReadTemperature(float& tempC) {
   delay(5);
   if (!i2cRead(BMP180_ADDR, 0xF6, b, 2)) return false;
   int32_t ut = (b[0] << 8) | b[1];
+  if (ut == 0 || ut == 0xFFFF) return false;               // stuck ADC (seen on a replaced part)
   int32_t x1 = ((ut - (int32_t)bmpAC6) * (int32_t)bmpAC5) >> 15;
   int32_t den = x1 + (int32_t)bmpMD;
   if (den == 0) return false;
   int32_t x2 = ((int32_t)bmpMC << 11) / den;
-  bmpB5 = x1 + x2;
-  tempC = ((bmpB5 + 8) >> 4) / 10.0f;
+  int32_t b5 = x1 + x2;
+  float t = ((b5 + 8) >> 4) / 10.0f;
+  if (t < -40.0f || t > 85.0f) return false;               // outside the sensor's range
+  bmpB5 = b5;                                              // pressure math depends on it
+  tempC = t;
   return true;
 }
 
@@ -200,6 +204,9 @@ static void readSensors(FlightData& d) {
         d.baroTempC = t;
         bmpHaveTemp = true;
         bmpLastTempMs = d.ms;
+      } else {
+        bmpHaveTemp = false;      // no pressure without a valid temperature; retry next tick
+        d.baroTempC = NAN;
       }
     }
     float p;

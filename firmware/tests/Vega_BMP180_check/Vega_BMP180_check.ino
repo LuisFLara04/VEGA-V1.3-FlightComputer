@@ -12,8 +12,10 @@
 
   What a good sensor shows on the bench:
     - Temperature close to the room (20-30 C), rising a little as it warms.
-    - Pressure steady within a few Pa between lines, about 840-850 hPa in
-      Guadalajara (~1550 m); compare with a phone barometer in the same room.
+    - Pressure steady within a few Pa between lines, and close to the local
+      station pressure (about 840 hPa at 1550 m, 775 hPa at 2240 m); compare
+      with a phone barometer in the same room.
+    - UT changing a little between lines; 0 or 65535 means a stuck ADC.
     - OSS 0 and OSS 3 agree within ~10 Pa.
   Serial Monitor at 115200.
   =============================================================================
@@ -140,7 +142,13 @@ void loop() {
   float t = ((b5 + 8) >> 4) / 10.0f;
   int32_t p0 = computeP(up0, b5, 0);
   int32_t p3 = computeP(up3, b5, 3);
-  Serial.printf("%6ld  %8ld  %8ld  %5.1f  %7ld  %7ld  %6ld\n", (long)ut, (long)up0, (long)up3, t,
-                (long)p0, (long)p3, (long)(p3 - p0));
+  // UT stuck at 0 or 65535 means the temperature ADC is not converting (check
+  // VDD, pin 2, and VDDIO, pin 3, both 3.3 V). The pressure columns are then
+  // wrong too, because the compensation uses the temperature.
+  const char* flag = (ut == 0 || ut == 0xFFFF) ? "  <-- TEMPERATURE STUCK, pressure invalid"
+                   : (t < -40 || t > 85)       ? "  <-- TEMPERATURE OUT OF RANGE"
+                   : "";
+  Serial.printf("%6ld  %8ld  %8ld  %5.1f  %7ld  %7ld  %6ld%s\n", (long)ut, (long)up0, (long)up3, t,
+                (long)p0, (long)p3, (long)(p3 - p0), flag);
   delay(500);
 }
