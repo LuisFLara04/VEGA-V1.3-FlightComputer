@@ -29,13 +29,14 @@ struct FlightRecord {
   uint32_t seq;
   uint8_t  state;          // FlightState at the last save
   uint8_t  attempts[2];    // pyro attempts already made per channel
+  uint8_t  pulley;         // pulley test mode: kept through a brownout, cleared at power-on
   uint16_t logIndex;       // /VEGA_<n>.CSV, reopened in append mode on resume
   float    groundPa;       // 0 = not measured yet
   float    gyroBias[3];
   uint32_t checksum;
 };
 
-static const uint32_t RECORD_MAGIC = 0x56454741;   // "VEGA"
+static const uint32_t RECORD_MAGIC = 0x56454732;   // "VEG2" (layout with the pulley flag)
 RTC_NOINIT_ATTR static FlightRecord rtcRecord;
 static FlightRecord record;
 static Preferences prefs;
@@ -116,6 +117,7 @@ static bool loadRecord(uint8_t resetReason, uint32_t& bootCount) {
 static void resolvePowerLoss(bool resume) {
   if (resume) {
     record = powerLossRecord;
+    record.pulley = 0;                  // a power-on always returns to the flight values
     saveRecord();
   }
   prefs.remove("cand");

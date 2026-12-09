@@ -34,10 +34,12 @@
 // ---------------- Pulley test mode ----------------
 // The flight thresholds cannot trigger on a 2.7 m pulley. Typing "pulley" on the
 // USB serial (115200 baud) while on the pad (PAD_IDLE or ARMED) switches to the
-// PULLEY_ values below; "flight" switches back. The mode lives in RAM only: any
-// reset (RBF, EN button, power cut, brownout, watchdog) returns to the flight
-// values, so it can never be left on by the firmware itself. In flight there is
-// no USB cable, so it cannot be switched on by accident. LED3 is magenta (not
+// PULLEY_ values below; "flight" switches back. Every power-on reset (RBF, EN
+// button, power cut) returns to the flight values. A brownout or watchdog reset
+// keeps it, like the rest of the flight record, so the test goes on after an
+// e-match pulls the battery down (VEGA_0030: CH1 browned out the board and CH2
+// then never fired, because the reboot had dropped pulley mode). In flight there
+// is no USB cable, so it cannot be switched on by accident. LED3 is magenta (not
 // red) while ARMED in pulley mode. After LANDED (5 s still at the bottom) it
 // re-arms by itself for the next pull, in the same log file.
 #define PULLEY_BOOST_DEBOUNCE_MS  20      // 2 samples: the bench pulls were 40-200 ms above 1.8 g

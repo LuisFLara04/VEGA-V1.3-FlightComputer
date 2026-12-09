@@ -66,6 +66,8 @@ static void handleSerialCommands(FlightData& d) {
     if (strcmp(line, "pulley") == 0 || strcmp(line, "flight") == 0) {
       if (!onPad) { Serial.println("[CMD] refused: only on the pad"); continue; }
       d.pulleyMode = strcmp(line, "pulley") == 0;
+      record.pulley = d.pulleyMode;     // survives a brownout (e-match dip), not a power-on
+      saveRecord();
       Serial.printf("[CMD] %s: liftoff %lu ms, deploy only above %.1f m%s\n",
                     d.pulleyMode ? "PULLEY TEST MODE ON" : "flight mode",
                     (unsigned long)boostDebounceMs(d), minApogeeAgl(d),
@@ -104,6 +106,7 @@ static void flightResume(FlightData& d) {
     groundReady = false;
   }
   d.resumed = d.state != STATE_PAD_IDLE;   // a pad reset starts a normal flight
+  d.pulleyMode = record.pulley != 0;        // pulley test interrupted by a brownout
   if (!groundReady && d.state != STATE_PAD_IDLE) pyroLockout();   // no reference: never fire
   Serial.printf("[FSM] RESUME from %s as %s, ground %.0f Pa, attempts %u/%u\n", stateName(s),
                 stateName(d.state), groundPa, record.attempts[0], record.attempts[1]);

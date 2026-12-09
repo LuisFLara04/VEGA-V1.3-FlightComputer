@@ -110,8 +110,11 @@ Serial Monitor at 115200 baud and type `pulley`:
 - After each drop, once the board has been still at the bottom for 5 s (and at least 10 s after
   it fired), it re-arms by itself and LED3 turns magenta again. Wait for magenta before the next
   pull. All the pulls go into the same log file.
-- The mode is kept in RAM only. Any reset (RBF, EN button, power cut, brownout) returns to flight
-  mode, and `flight` switches back by hand. The USB cable can be unplugged after typing `pulley`.
+- Every power-on (RBF, EN button, power cut) returns to flight mode, and `flight` switches back by
+  hand. A brownout keeps pulley mode, so the test goes on when an e-match pulls the battery down.
+  The USB cable can be unplugged after typing `pulley`.
+- Hold the board at the top for 3 s: after a brownout the board reboots in about 0.3 s, and it
+  only fires again while it is still at least 1.5 m up.
 - The pyro channels **fire** at the top: use test loads, not e-matches.
 
 Replaying the December pulley logs through the firmware on a PC: flight mode never triggered,
@@ -218,7 +221,9 @@ been tested on hardware yet**. Nothing here is approved for flight.
 - [ ] Finish assembling the first boards.
 - [ ] Bench validation: power, sensors, microSD logging, LoRa link to MAGNIS.
 - [x] Pyro bench test (December 2026): both channels fired e-matches with the reduced gate drive, and the board did not reset on a 9 V battery (VBAT 8.4 V dropped to 5.2 V during the pulse).
-- [ ] Pulley test (December 2026): the first run used the flight thresholds, so liftoff was never detected, and the board restarted at the jerks (power-on resets: battery or header contact). Repeat in pulley mode with the contacts secured.
+- [ ] Pulley test (December 2026): the first run used the flight thresholds, so liftoff was never detected, and the board restarted at the jerks (power-on resets: battery or header contact).
+- [x] Pulley test in pulley mode (`VEGA_0030`): liftoff and the top were detected and CH1 ignited its e-match. The e-match **browned out the board** (the LASC failure). The firmware resumed in descent in the same file, but CH2 did not fire because the reboot dropped pulley mode (fixed: pulley mode now survives a brownout).
+- [ ] Power hold-up for the logic, so an e-match cannot brown out the ESP32 (Schottky diode + 470–1000 µF ahead of the regulators, or a low-resistance battery such as a 2S LiPo).
 - [ ] Confirm CH2 does not fire while the ESP32 boots with the battery already connected (IO14 boot glitch).
 - [ ] BMP180 on the first board reads ~640 hPa and drifting instead of ~845 hPa. I2C, chip ID, calibration and temperature are fine, so the sensor itself is suspect (contamination after cleaning, or heat damage).
 - [ ] Document the results and prepare flight validation.
