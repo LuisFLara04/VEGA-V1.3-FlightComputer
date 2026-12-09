@@ -31,10 +31,17 @@
 #define LED_PIN            26   // WS2812 (J2_10), 3 x WS2812B in a chain
 #define MPU_INT_PIN        33   // MPU6050_INT (J2_8), not used (polled)
 
-// ---------------- Ground test mode ----------------
-// Lowers the altitude interlock and liftoff debounce so the pyro chain can be
-// exercised on a pulley. MUST be 0 for flight. The boot banner shows it.
-#define GROUND_TEST_MODE   0
+// ---------------- Pulley test mode ----------------
+// The flight thresholds cannot trigger on a 2.7 m pulley. Typing "pulley" on the
+// USB serial (115200 baud) while on the pad (PAD_IDLE or ARMED) switches to the
+// PULLEY_ values below; "flight" switches back. The mode lives in RAM only: any
+// reset (RBF, EN button, power cut, brownout, watchdog) returns to the flight
+// values, so it can never be left on by the firmware itself. In flight there is
+// no USB cable, so it cannot be switched on by accident. LED3 is magenta (not
+// red) while ARMED in pulley mode. After LANDED (5 s still at the bottom) it
+// re-arms by itself for the next pull, in the same log file.
+#define PULLEY_BOOST_DEBOUNCE_MS  20      // 2 samples: the bench pulls were 40-200 ms above 1.8 g
+#define PULLEY_MIN_APOGEE_AGL_M   1.5f
 
 // ---------------- Sensors ----------------
 #define MPU6050_ADDR       0x68     // AD0 to GND through R16
@@ -56,13 +63,8 @@
 #define GROUND_TRACK_ALPHA        0.002f  // slow ground-pressure tracking while ARMED
 
 #define BOOST_ACCEL_G             1.8f    // above measured pad handling noise
-#if GROUND_TEST_MODE
-#define BOOST_DEBOUNCE_MS         40
-#define MIN_APOGEE_AGL_M          1.5f
-#else
 #define BOOST_DEBOUNCE_MS         250     // rejects hand jerks, accepts a real burn
 #define MIN_APOGEE_AGL_M          30.0f   // peak AGL needed before any pyro fires
-#endif
 #define BOOST_BARO_CLIMB_MPS      15.0f   // barometric liftoff backup (dead IMU)
 #define BOOST_BARO_SUSTAIN_MS     150
 #define BARO_VEL_WINDOW_MS        200

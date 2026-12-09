@@ -5,7 +5,8 @@
 //   LED1  sensors      green = BMP180 + MPU6050 OK, yellow = one, red = none
 //   LED2  SD / LoRa    green = both OK,             yellow = one, red = none
 //   LED3  flight state white = PAD_IDLE (measuring ground), red = ARMED (pyro live),
-//                      blue = BOOST / COAST, orange = DESCENT, green = LANDED
+//                      blue = BOOST / COAST, orange = DESCENT, green = LANDED,
+//                      magenta = ARMED in pulley test mode
 //
 //   Buzzer on the pad, two sounds only (the serial line names the failed check):
 //     READY  one short beep every 5 s: ARMED, BMP180 + MPU6050 + SD + LoRa OK,
@@ -95,7 +96,7 @@ static void statusUpdate(const FlightData& d, bool baroPresent, bool imuPresent)
     uint32_t c[3] = {
       levelColor((baroPresent && d.baroValid) + (imuPresent && d.imuValid), 2),
       levelColor(d.sdLogging + d.loraOk, 2),
-      stateColor(d.state)};
+      d.pulleyMode && d.state == STATE_ARMED ? 0xFF00FFu : stateColor(d.state)};
     ledsShow(c);
   }
 

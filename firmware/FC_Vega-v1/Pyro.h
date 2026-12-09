@@ -59,6 +59,19 @@ static void pyroLockout() {
   pyroActive = false;
 }
 
+// Pulley test mode only (FlightState.h, after LANDED): unlock the channels and
+// clear the attempt counts so the next pull is a full new attempt.
+static void pyroRearm() {
+  pyroAllOff();
+  pyroLocked = false;
+  pyroActive = false;
+  for (int ch = 0; ch < 2; ch++) {
+    pyroEndMs[ch] = 0;
+    pyroHadCont[ch] = false;
+    record.attempts[ch] = 0;
+  }
+}
+
 // Start the sequence (apogee, or a reboot during descent). Attempt counts
 // already made are in record.attempts and count against the limit.
 static void pyroStart(uint32_t now, const FlightData& d) {

@@ -100,6 +100,23 @@ reboot. Use a bulb or test load, never a charge.
 scans the I2C bus and prints the BMP180 chip ID, its factory calibration and raw readings, to tell a
 sensor fault from a firmware fault.
 
+**Pulley test (same flight firmware):** the flight thresholds (250 ms above 1.8 g for liftoff,
+30 m before any pyro fires) cannot trigger on a 2.7 m pulley. With the board on the pad, open the
+Serial Monitor at 115200 baud and type `pulley`:
+
+- Liftoff needs only 20 ms above 1.8 g, and deployment only 1.5 m of peak altitude.
+- LED3 turns **magenta** instead of red while armed, the serial line starts with `PULLEY`, and the
+  log's `pulley` column is 1.
+- After each drop, once the board has been still at the bottom for 5 s (and at least 10 s after
+  it fired), it re-arms by itself and LED3 turns magenta again. Wait for magenta before the next
+  pull. All the pulls go into the same log file.
+- The mode is kept in RAM only. Any reset (RBF, EN button, power cut, brownout) returns to flight
+  mode, and `flight` switches back by hand. The USB cable can be unplugged after typing `pulley`.
+- The pyro channels **fire** at the top: use test loads, not e-matches.
+
+Replaying the December pulley logs through the firmware on a PC: flight mode never triggered,
+and pulley mode detected the first pull of `VEGA_0022` and fired at the top.
+
 ### Flight sequence
 
 `PAD_IDLE → ARMED → BOOST → COAST → APOGEE → DESCENT → LANDED`
@@ -146,7 +163,7 @@ saved to the microSD every 200 ms, so a power cut loses at most 0.2 s of data.
 |---|---|
 | LED1 | Sensors: green = BMP180 + MPU-6050, yellow = one, red = none |
 | LED2 | Storage and radio: green = SD + LoRa, yellow = one, red = none |
-| LED3 | State: white = measuring ground, **red = armed**, blue = boost/coast, orange = descent, green = landed |
+| LED3 | State: white = measuring ground, **red = armed**, blue = boost/coast, orange = descent, green = landed, magenta = armed in pulley test mode |
 
 On the pad, the buzzer makes one of two sounds, so the board can be checked from outside the rocket:
 
@@ -200,6 +217,7 @@ been tested on hardware yet**. Nothing here is approved for flight.
 - [ ] Finish assembling the first boards.
 - [ ] Bench validation: power, sensors, microSD logging, LoRa link to MAGNIS.
 - [x] Pyro bench test (December 2026): both channels fired e-matches with the reduced gate drive, and the board did not reset on a 9 V battery (VBAT 8.4 V dropped to 5.2 V during the pulse).
+- [ ] Pulley test (December 2026): the first run used the flight thresholds, so liftoff was never detected, and the board restarted at the jerks (power-on resets: battery or header contact). Repeat in pulley mode with the contacts secured.
 - [ ] Confirm CH2 does not fire while the ESP32 boots with the battery already connected (IO14 boot glitch).
 - [ ] BMP180 on the first board reads ~640 hPa and drifting instead of ~845 hPa. I2C, chip ID, calibration and temperature are fine, so the sensor itself is suspect (contamination after cleaning, or heat damage).
 - [ ] Document the results and prepare flight validation.

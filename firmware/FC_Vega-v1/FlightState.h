@@ -6,7 +6,7 @@
 //
 // Interlocks:
 //   - Liftoff needs >= 1.8 g for 250 ms, or a barometric climb of >= 15 m/s
-//     for 150 ms (works with a dead IMU).
+//     for 150 ms (works with a dead IMU). Pulley test mode: 20 ms and 1.5 m.
 //   - Deployment only after BOOST -> COAST, at apogee (4 falling samples) or
 //     on the apogee timeout, and only if the peak AGL reached MIN_APOGEE_AGL_M.
 //   - After a reboot in descent, firing is permitted only while still
@@ -38,6 +38,41 @@ static double   fallSum = 0;            static uint16_t fallN = 0;   // averaged
 
 static float    landedRefAlt = NAN;     static uint32_t landedSinceMs = 0;
 static bool     resumedDescent = false;
+
+// Flight values, or the pulley test values while d.pulleyMode is on.
+static float minApogeeAgl(const FlightData& d) {
+  return d.pulleyMode ? PULLEY_MIN_APOGEE_AGL_M : MIN_APOGEE_AGL_M;
+}
+static uint32_t boostDebounceMs(const FlightData& d) {
+  return d.pulleyMode ? PULLEY_BOOST_DEBOUNCE_MS : BOOST_DEBOUNCE_MS;
+}
+
+// USB serial commands, accepted only on the pad: "pulley" and "flight".
+static void handleSerialCommands(FlightData& d) {
+  static char line[16];
+  static uint8_t len = 0;
+  while (Serial.available()) {
+    char c = Serial.read();
+    if (c != '\n' && c != '\r') {
+      if (len < sizeof(line) - 1) line[len++] = tolower(c);
+      continue;
+    }
+    if (len == 0) continue;
+    line[len] = 0;
+    len = 0;
+    bool onPad = d.state <= STATE_ARMED && !d.resumed;
+    if (strcmp(line, "pulley") == 0 || strcmp(line, "flight") == 0) {
+      if (!onPad) { Serial.println("[CMD] refused: only on the pad"); continue; }
+      d.pulleyMode = strcmp(line, "pulley") == 0;
+      Serial.printf("[CMD] %s: liftoff %lu ms, deploy only above %.1f m%s\n",
+                    d.pulleyMode ? "PULLEY TEST MODE ON" : "flight mode",
+                    (unsigned long)boostDebounceMs(d), minApogeeAgl(d),
+                    d.pulleyMode ? ". NOT FOR FLIGHT: type flight or reset to leave." : "");
+    } else {
+      Serial.printf("[CMD] unknown '%s' (use: pulley, flight)\n", line);
+    }
+  }
+}
 
 static void setState(FlightData& d, FlightState s) {
   Serial.printf("[FSM] %s -> %s at %lu ms (AGL %.1f m)\n", stateName(d.state), stateName(s),
@@ -134,12 +169,12 @@ static bool apogeeDetected(FlightData& d) {
 
 static void startDeployment(FlightData& d, const char* why) {
   setState(d, STATE_APOGEE);
-  if (d.maxAglM >= MIN_APOGEE_AGL_M) {
+  if (d.maxAglM >= minApogeeAgl(d)) {
     Serial.printf("[FSM] APOGEE (%s), peak %.1f m: deploying\n", why, d.maxAglM);
     pyroStart(d.ms, d);
   } else {
     Serial.printf("[FSM] APOGEE (%s), peak %.1f m < %.1f m: NO deployment\n", why, d.maxAglM,
-                  MIN_APOGEE_AGL_M);
+                  minApogeeAgl(d));
     pyroLockout();
   }
   setState(d, STATE_DESCENT);
@@ -175,7 +210,7 @@ static bool flightUpdate(FlightData& d) {
       if (climb && !climbing) { climbing = true; climbSinceMs = d.ms; }
       if (!climb) climbing = false;
 
-      if ((boostAbove && d.ms - boostAboveSinceMs >= BOOST_DEBOUNCE_MS) ||
+      if ((boostAbove && d.ms - boostAboveSinceMs >= boostDebounceMs(d)) ||
           (climbing && d.ms - climbSinceMs >= BOOST_BARO_SUSTAIN_MS)) {
         record.groundPa = groundPa;
         d.maxAglM = d.aglM;
@@ -218,10 +253,22 @@ static bool flightUpdate(FlightData& d) {
       break;
 
     case STATE_LANDED:
+      // Pulley test mode only: back to ARMED for the next pull, in the same log file.
+      if (d.pulleyMode) {
+        pyroRearm();
+        d.maxAglM = 0;
+        fallCount = 0;
+        boostAbove = false;
+        climbing = false;
+        landedRefAlt = NAN;
+        resumedDescent = false;
+        Serial.println("[FSM] pulley test: re-armed for the next pull");
+        setState(d, STATE_ARMED);
+      }
       break;
   }
 
-  bool airborne = d.baroValid && groundReady && d.aglM >= MIN_APOGEE_AGL_M;
-  bool normalDeploy = !d.resumed && d.maxAglM >= MIN_APOGEE_AGL_M;
+  bool airborne = d.baroValid && groundReady && d.aglM >= minApogeeAgl(d);
+  bool normalDeploy = !d.resumed && d.maxAglM >= minApogeeAgl(d);
   return d.state == STATE_DESCENT && (normalDeploy || airborne);
 }

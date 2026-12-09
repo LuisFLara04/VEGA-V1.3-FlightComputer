@@ -97,9 +97,7 @@ void setup() {
                 baroPresent, imuPresent, fd.sdLogging, fd.loraOk,
                 digitalRead(PYRO1_CONT_PIN), digitalRead(PYRO2_CONT_PIN),
                 analogReadMilliVolts(VBAT_PIN) * VBAT_DIVIDER / 1000.0f);
-#if GROUND_TEST_MODE
-  Serial.println("!!! GROUND_TEST_MODE = 1: low altitude interlock. NOT FOR FLIGHT. !!!");
-#endif
+  Serial.println("Pulley test: type 'pulley' here while on the pad (any reset returns to flight mode).");
   Serial.println("!!! Board powered = PYRO LIVE !!!");
 
   if (!resume) tone(BUZZER_PIN, BUZZER_FREQ_HZ, 150);
@@ -131,15 +129,16 @@ void loop() {
   }
 
   statusUpdate(fd, baroPresent, imuPresent);
+  handleSerialCommands(fd);
 
   if (now - lastPrintMs >= SERIAL_STATUS_MS) {
     lastPrintMs = now;
     const char* alarm = padCheck(fd, baroPresent, imuPresent);
     char pad[48] = "";
     if (fd.state <= STATE_ARMED) snprintf(pad, sizeof pad, " | %s%s", alarm ? "ALARM: " : "READY", alarm ? alarm : "");
-    Serial.printf("%s | AGL %.1f m (max %.1f) | v %.1f m/s | %.2f g | %.0f Pa %.1f C | VBAT %.2f V | "
+    Serial.printf("%s%s | AGL %.1f m (max %.1f) | v %.1f m/s | %.2f g | %.0f Pa %.1f C | VBAT %.2f V | "
                   "cont %d%d | att %u/%u | SD %d | LoRa %d%s\n",
-                  stateName(fd.state), fd.aglM, fd.maxAglM, fd.baroVelMps, fd.accelG, fd.pressurePa,
+                  fd.pulleyMode ? "PULLEY " : "", stateName(fd.state), fd.aglM, fd.maxAglM, fd.baroVelMps, fd.accelG, fd.pressurePa,
                   fd.baroTempC, fd.vbat, fd.cont1, fd.cont2, fd.attempts1, fd.attempts2, fd.sdLogging,
                   fd.loraOk, pad);
   }

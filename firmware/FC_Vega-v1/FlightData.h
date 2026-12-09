@@ -61,4 +61,5 @@ struct FlightData {
   uint32_t bootCount = 0;
   uint8_t resetReason = 0;
   bool resumed = false;                       // this boot continued a flight
+  bool pulleyMode = false;                    // RAM only, see Config.h (pulley test mode)
 };

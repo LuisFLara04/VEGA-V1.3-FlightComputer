@@ -25,7 +25,7 @@ static uint32_t lastLandedLogMs = 0;
 static const char CSV_HEADER[] =
   "time_ms,boot,reset_reason,state,agl_m,max_agl_m,baro_vel_mps,alt_m,pressure_pa,baro_temp_c,"
   "baro_valid,accel_g,ax_g,ay_g,az_g,gx_dps,gy_dps,gz_dps,imu_temp_c,imu_valid,vbat_v,"
-  "cont1,cont2,attempts1,attempts2,gate1,gate2,lora_ok";
+  "cont1,cont2,attempts1,attempts2,gate1,gate2,lora_ok,pulley";
 
 // Opens record.logIndex if set (resume), otherwise the next free index.
 static bool loggerOpen() {
@@ -73,11 +73,11 @@ static void loggerWrite(FlightData& d, bool forceFlush, bool fastFlush) {
   size_t n = logFile.printf(
     "%lu,%lu,%s,%u,%.2f,%.2f,%.2f,%.2f,%.0f,%.2f,"
     "%d,%.3f,%.3f,%.3f,%.3f,%.2f,%.2f,%.2f,%.2f,%d,%.2f,"
-    "%d,%d,%u,%u,%d,%d,%d\n",
+    "%d,%d,%u,%u,%d,%d,%d,%d\n",
     (unsigned long)d.ms, (unsigned long)d.bootCount, resetReasonName(d.resetReason), d.state,
     d.aglM, d.maxAglM, d.baroVelMps, d.altM, d.pressurePa, d.baroTempC,
     d.baroValid, d.accelG, d.ax, d.ay, d.az, d.gx, d.gy, d.gz, d.imuTempC, d.imuValid, d.vbat,
-    d.cont1, d.cont2, d.attempts1, d.attempts2, d.gate1, d.gate2, d.loraOk);
+    d.cont1, d.cont2, d.attempts1, d.attempts2, d.gate1, d.gate2, d.loraOk, d.pulleyMode);
   if (n == 0) {
     logFile.close();
     d.sdLogging = false;
