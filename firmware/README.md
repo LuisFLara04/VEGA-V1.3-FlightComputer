@@ -112,6 +112,30 @@ orange = descent, green = landed.
 
 ---
 
+## Pulley test
+
+The flight thresholds cannot trigger on a 2.7 m pulley, so the same firmware has a pulley mode.
+
+1. Power the board (battery + USB), open the Serial Monitor at 115200 baud and type `pulley`.
+   Jingle Bells starts and LED3 turns magenta. The USB cable can then be unplugged.
+2. Pull hard, **hold the board at the top for 3 s**, then let it drop. The music stops at the pull.
+3. Wait until Jingle Bells starts again (5 s still at the bottom, at least 10 s after firing):
+   it has re-armed for the next pull. All the pulls go into the same log file.
+
+The channels **really fire** at the top: use test loads, or e-matches only where a fire is safe.
+
+| What happens | Pulley mode |
+|---|---|
+| Power-on: battery or RBF, EN button, opening the Serial Monitor, a power cut | **Off**: back to flight mode |
+| Typing `flight` | Off |
+| Brownout or watchdog reset (an e-match pulling the battery down) | **Stays on**: the board never lost power |
+| Unplugging the USB (battery connected) | Stays on |
+
+No Jingle Bells = flight mode, and a pull will not trigger anything: type `pulley` again. In the
+log, the `pulley` column is 1 in pulley mode.
+
+---
+
 ## What changed from IGNIS
 
 VEGA keeps the IGNIS flight thresholds (from the `IGNIS_FC_heavy_13` flight data, including the
@@ -142,12 +166,12 @@ first VEGA version locked the pyro out there), and the ground is measured after 
 | Pulley, CH2 only (`VEGA_0042`) | CH1 pulsed into an open circuit, CH2 fired 0.5 s later and ignited. Brownout, resumed, landed, re-armed. |
 | PC replays of the logs and of simulated flights | A false liftoff followed by a real flight deploys at apogee in 50 of 50 runs. |
 
-## Known issues before flight
+## Known issues
 
 - **Brownout when an e-match fires.** The firmware recovers, but CH2 comes out up to ~1 s late and
   ~0.5 s of data is lost. Fix in hardware: a Schottky diode + 470–1000 µF ahead of the regulators, or
   a 2S LiPo instead of 9 V batteries.
-- **LoRa is not starting** on the current board (`LoRa=0`). Until it is fixed the pad sound is always
-  the alarm, which hides any other fault.
+- **LoRa:** the December bench board showed `LoRa=0` (the RFM95W did not start). Confirm that MAGNIS
+  receives before closing the rocket; otherwise the pad sound is always the alarm and hides any other fault.
 - **No Mach lockout.** Needed if the rocket goes faster than about Mach 0.7.
 - **9 V battery life** on the pad is a couple of hours at most. Pull the RBF late.
