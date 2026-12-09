@@ -44,7 +44,7 @@
 // re-arms by itself for the next pull, in the same log file.
 #define PULLEY_BOOST_DEBOUNCE_MS  20      // 2 samples: the bench pulls were 40-200 ms above 1.8 g
 #define PULLEY_MIN_APOGEE_AGL_M   1.5f
-#define PULLEY_JINGLE_EVERY_MS    10000   // pad sound in pulley mode (Status.h), flight mode never plays it
+#define PULLEY_JINGLE_REST_MS     400     // pause between loops of the pulley-mode melody (Status.h)
 
 // ---------------- Sensors ----------------
 #define MPU6050_ADDR       0x68     // AD0 to GND through R16
@@ -129,4 +129,6 @@
 // ---------------- Indicators ----------------
 #define LED_BRIGHTNESS            24      // of 255
 #define BUZZER_FREQ_HZ            2700    // MLT-8530 resonance
+#define READY_EVERY_MS            3000    // pad, flight mode: one chirp = ready
+#define ALARM_EVERY_MS            1500    // pad, flight mode: three fast beeps = alarm
 #define VBAT_LOW_V                7.0f    // pad alarm below this (9 V battery)

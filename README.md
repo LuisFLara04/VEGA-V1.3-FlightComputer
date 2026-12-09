@@ -109,7 +109,7 @@ deployment only 1.5 m of peak altitude.
 
 | | Flight mode | Pulley mode |
 |---|---|---|
-| Sound on the pad | Short beep every 5 s (ready) or a beep every second (alarm) | **Jingle Bells**, every 10 s |
+| Sound on the pad | One short chirp every 3 s (ready) or three fast beeps every 1.5 s (alarm), always the same pitch | **Jingle Bells**, playing non-stop |
 | LED3 while armed | Red | **Magenta** |
 | Serial line | `ARMED \| ...` | `PULLEY ARMED \| ...` |
 | Log column `pulley` | 0 | 1 |
@@ -126,13 +126,13 @@ typed again after every power-on:
 | Brownout or watchdog reset (an e-match pulls the battery down) | **Stays on**: the board never lost power, the test continues |
 | Unplugging the USB cable (battery connected) | **Stays on**: normally no reset (Jingle Bells confirms it) |
 
-If you hear the short beep or the alarm instead of Jingle Bells, the board is in flight mode
+If you hear the chirp or the triple beep instead of Jingle Bells, the board is in flight mode
 and a pull will not trigger anything. Type `pulley` again.
 
 **During the test:**
 
 - After each drop, once the board has been still at the bottom for 5 s (and at least 10 s after
-  it fired), it re-arms by itself and plays Jingle Bells. Wait for it before the next pull. All
+  it fired), it re-arms by itself and Jingle Bells starts again. Wait for it before the next pull. All
   the pulls go into the same log file.
 - Hold the board at the top for 3 s: after a brownout the board reboots in about 0.3 s, and it
   only fires again while it is still at least 1.5 m up.
@@ -178,8 +178,8 @@ to about 5 V, and such a check could disable the flight computer right at deploy
 2. Set `APOGEE_TIMEOUT_MS` in `Config.h` from OpenRocket (burnout-to-apogee time plus a margin). If
    the rocket goes faster than about Mach 0.7, a Mach lockout is needed first (not implemented yet).
 3. Fresh batteries, microSD inserted, an e-match on CH1 and on CH2.
-4. With the battery connected, check that the board gives the **ready** sound (a short beep every
-   5 s). If it gives the **alarm** (a beep every second), the serial line on USB names the failed
+4. With the battery connected, check that the board gives the **ready** sound (one short chirp
+   every 3 s). If it gives the **alarm** (three fast beeps every 1.5 s), the serial line on USB names the failed
    check, for example `ALARM: CH2 continuity`.
 5. Assemble the rocket with the **RBF inserted**. The board is off from here on.
 
@@ -193,8 +193,8 @@ to about 5 V, and such a check could disable the flight computer right at deploy
 
    | Sound | Meaning | Action |
    |---|---|---|
-   | Short beep every 5 s | Ready (ARMED, everything OK) | Launch |
-   | Half-second beep every second | Alarm: sensor, SD, LoRa, continuity or battery | Insert the RBF and check |
+   | One short chirp every 3 s | Ready (ARMED, everything OK) | Launch |
+   | Three fast beeps every 1.5 s | Alarm: sensor, SD, LoRa, continuity or battery | Insert the RBF and check |
    | Jingle Bells | Pulley mode: should be impossible after a power-on | Insert the RBF and check |
 
 4. MAGNIS should show the rocket in ARMED.
@@ -252,12 +252,12 @@ On the pad, the buzzer makes one of two sounds, so the board can be checked from
 
 | Sound | Meaning |
 |---|---|
-| Short beep every 5 s | **Ready:** armed, BMP180 + MPU-6050 + SD + LoRa OK, CH1 and CH2 continuity, battery ≥ 7.0 V |
-| Half-second beep every second | **Alarm:** at least one of those checks failed |
+| One short chirp every 3 s | **Ready:** armed, BMP180 + MPU-6050 + SD + LoRa OK, CH1 and CH2 continuity, battery ≥ 7.0 V |
+| Three fast beeps every 1.5 s | **Alarm:** at least one of those checks failed |
 
 The serial status line ends with `READY` or `ALARM:` followed by the first failed check, for example `ALARM: CH2 continuity`. The buzzer is silent in flight.
 
-In pulley test mode the pad sound is **Jingle Bells** instead (see the pulley test above). Flight mode never plays it.
+Both flight-mode sounds use a single pitch, and after landing the buzzer gives a 0.2 s beep every 2 s to help find the rocket. In pulley test mode the pad sound is **Jingle Bells** instead, playing non-stop (see the pulley test above). Flight mode never plays a melody.
 
 ### Telemetry
 

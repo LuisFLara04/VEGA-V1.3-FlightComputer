@@ -8,15 +8,16 @@
 //                      blue = BOOST / COAST, orange = DESCENT, green = LANDED,
 //                      magenta = ARMED in pulley test mode
 //
-//   Buzzer on the pad, two sounds only (the serial line names the failed check):
-//     READY  one short beep every 5 s: ARMED, BMP180 + MPU6050 + SD + LoRa OK,
+//   Buzzer on the pad in flight mode, one pitch, two patterns (the serial line
+//   names the failed check):
+//     READY  one short chirp every 3 s: ARMED, BMP180 + MPU6050 + SD + LoRa OK,
 //            CH1 and CH2 continuity, battery >= VBAT_LOW_V
-//     ALARM  half-second beep every second: any of the above is missing
+//     ALARM  three fast beeps every 1.5 s: any of the above is missing
 //   Silent in flight. After landing: a chirp every 2 s to help find the rocket.
 //
-//   Pulley test mode replaces both pad sounds with "Jingle Bells": once when the
-//   mode is switched on, once each time it re-arms for the next pull, and every
-//   10 s while waiting. Flight mode never plays it, so the melody alone tells
+//   Pulley test mode replaces both pad sounds with "Jingle Bells", looped without
+//   a break while it waits for a pull (it stops at liftoff and starts again when
+//   it re-arms). Flight mode never plays it, so the melody alone tells
 //   anyone near the board that it is in pulley mode (the serial line still says
 //   READY or ALARM).
 // =============================================================================
@@ -121,6 +122,9 @@ static bool jingleUpdate(uint32_t now) {
 static void statusUpdate(const FlightData& d, bool baroPresent, bool imuPresent) {
   static uint32_t lastLedMs = 0, cycleStartMs = 0;
   static bool wasPulleyArmed = false;
+  static uint8_t beepsLeft = 0;
+  static uint16_t beepLen = 0;
+  static uint32_t nextBeepMs = 0;
   uint32_t now = millis();
 
   if (now - lastLedMs >= 250) {
@@ -143,19 +147,30 @@ static void statusUpdate(const FlightData& d, bool baroPresent, bool imuPresent)
   wasPulleyArmed = pulleyArmed;
   if (d.pulleyMode && pad) {
     if (jingleUpdate(now)) { cycleStartMs = now; return; }
-    if (now - cycleStartMs >= PULLEY_JINGLE_EVERY_MS) jingleStart(now);
+    if (now - cycleStartMs >= PULLEY_JINGLE_REST_MS) jingleStart(now);   // loop it
     return;
   }
   jingleStop();                                          // a pull, or back to flight mode
 
-  if (!pad && !landed) return;
+  if (!pad && !landed) { beepsLeft = 0; return; }
   if (landed) {
     if (now - cycleStartMs >= 2000) { cycleStartMs = now; tone(BUZZER_PIN, BUZZER_FREQ_HZ, 200); }
     return;
   }
+
+  // Flight mode on the pad, one pitch only (never a melody):
+  //   READY  one short chirp every 3 s (a calm heartbeat)
+  //   ALARM  three fast beeps every 1.5 s
   bool ready = padCheck(d, baroPresent, imuPresent) == nullptr;
-  if (now - cycleStartMs >= (ready ? 5000u : 1000u)) {
+  if (now - cycleStartMs >= (ready ? READY_EVERY_MS : ALARM_EVERY_MS)) {
     cycleStartMs = now;
-    tone(BUZZER_PIN, BUZZER_FREQ_HZ, ready ? 100 : 500);
+    beepsLeft = ready ? 1 : 3;
+    beepLen = ready ? 80 : 100;
+    nextBeepMs = now;
+  }
+  if (beepsLeft && (int32_t)(now - nextBeepMs) >= 0) {
+    tone(BUZZER_PIN, BUZZER_FREQ_HZ, beepLen);
+    beepsLeft--;
+    nextBeepMs = now + 2 * beepLen;                      // equal on and off time
   }
 }
