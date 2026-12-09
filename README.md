@@ -75,6 +75,8 @@ flowchart TD
 
 The flight firmware is in [`firmware/FC_Vega-v1/`](firmware/FC_Vega-v1/): one main sketch and one `.h` file per block.
 
+**New to the code? Start with [`firmware/README.md`](firmware/README.md)**: the flight step by step, why each control exists, the rules we set, and what changed from IGNIS.
+
 | File | What it does |
 |---|---|
 | [`FC_Vega-v1.ino`](firmware/FC_Vega-v1/FC_Vega-v1.ino) | `setup()` and the 50 Hz main loop |
