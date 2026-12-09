@@ -44,6 +44,7 @@
 // re-arms by itself for the next pull, in the same log file.
 #define PULLEY_BOOST_DEBOUNCE_MS  20      // 2 samples: the bench pulls were 40-200 ms above 1.8 g
 #define PULLEY_MIN_APOGEE_AGL_M   1.5f
+#define PULLEY_JINGLE_EVERY_MS    10000   // pad sound in pulley mode (Status.h), flight mode never plays it
 
 // ---------------- Sensors ----------------
 #define MPU6050_ADDR       0x68     // AD0 to GND through R16

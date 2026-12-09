@@ -13,6 +13,12 @@
 //            CH1 and CH2 continuity, battery >= VBAT_LOW_V
 //     ALARM  half-second beep every second: any of the above is missing
 //   Silent in flight. After landing: a chirp every 2 s to help find the rocket.
+//
+//   Pulley test mode replaces both pad sounds with "Jingle Bells": once when the
+//   mode is switched on, once each time it re-arms for the next pull, and every
+//   10 s while waiting. Flight mode never plays it, so the melody alone tells
+//   anyone near the board that it is in pulley mode (the serial line still says
+//   READY or ALARM).
 // =============================================================================
 #pragma once
 #include <Arduino.h>
@@ -86,8 +92,35 @@ static void statusBegin() {
   ledsBegin();
 }
 
+// "Jingle Bells" (J. Pierpont, 1857, public domain), first line, two octaves up
+// (C7-G7) so it sits near the MLT-8530 resonance and stays loud.
+struct Note { uint16_t hz; uint16_t ms; };
+static const Note JINGLE[] = {
+  {2637, 150}, {2637, 150}, {2637, 300},                 // jin-gle bells
+  {2637, 150}, {2637, 150}, {2637, 300},                 // jin-gle bells
+  {2637, 150}, {3136, 150}, {2093, 225}, {2349, 75},     // jin-gle all the
+  {2637, 600}};                                          // way
+static const uint8_t JINGLE_LEN = sizeof(JINGLE) / sizeof(JINGLE[0]);
+static uint8_t  jingleNext = JINGLE_LEN;                 // == JINGLE_LEN: not playing
+static uint32_t jingleNextMs = 0;
+
+static void jingleStart(uint32_t now) { jingleNext = 0; jingleNextMs = now; }
+static void jingleStop() { jingleNext = JINGLE_LEN; }
+
+// Non-blocking: starts the next note when the previous one is over. True while playing.
+static bool jingleUpdate(uint32_t now) {
+  if (jingleNext >= JINGLE_LEN) return false;
+  if ((int32_t)(now - jingleNextMs) >= 0) {
+    const Note& n = JINGLE[jingleNext++];
+    tone(BUZZER_PIN, n.hz, n.ms);
+    jingleNextMs = now + n.ms + 50;                      // short gap between notes
+  }
+  return true;
+}
+
 static void statusUpdate(const FlightData& d, bool baroPresent, bool imuPresent) {
   static uint32_t lastLedMs = 0, cycleStartMs = 0;
+  static bool wasPulleyArmed = false;
   uint32_t now = millis();
 
   if (now - lastLedMs >= 250) {
@@ -103,6 +136,18 @@ static void statusUpdate(const FlightData& d, bool baroPresent, bool imuPresent)
   // Buzzer. tone() with a duration is non-blocking.
   bool pad = d.state <= STATE_ARMED;
   bool landed = d.state == STATE_LANDED;
+
+  // Pulley test mode on the pad: the melody instead of READY / ALARM.
+  bool pulleyArmed = d.pulleyMode && d.state == STATE_ARMED;
+  if (pulleyArmed && !wasPulleyArmed) jingleStart(now);  // mode switched on, or re-armed
+  wasPulleyArmed = pulleyArmed;
+  if (d.pulleyMode && pad) {
+    if (jingleUpdate(now)) { cycleStartMs = now; return; }
+    if (now - cycleStartMs >= PULLEY_JINGLE_EVERY_MS) jingleStart(now);
+    return;
+  }
+  jingleStop();                                          // a pull, or back to flight mode
+
   if (!pad && !landed) return;
   if (landed) {
     if (now - cycleStartMs >= 2000) { cycleStartMs = now; tone(BUZZER_PIN, BUZZER_FREQ_HZ, 200); }

@@ -97,7 +97,10 @@ void setup() {
                 baroPresent, imuPresent, fd.sdLogging, fd.loraOk,
                 digitalRead(PYRO1_CONT_PIN), digitalRead(PYRO2_CONT_PIN),
                 analogReadMilliVolts(VBAT_PIN) * VBAT_DIVIDER / 1000.0f);
-  Serial.println("Pulley test: type 'pulley' here while on the pad (any reset returns to flight mode).");
+  if (fd.pulleyMode)
+    Serial.println("!!! PULLEY TEST MODE (kept through a brownout). NOT FOR FLIGHT. Type 'flight' or power-cycle. !!!");
+  else
+    Serial.println("FLIGHT MODE. Pulley test: type 'pulley' here on the pad (every power-on returns to flight mode).");
   Serial.println("!!! Board powered = PYRO LIVE !!!");
 
   if (!resume) tone(BUZZER_PIN, BUZZER_FREQ_HZ, 150);

@@ -102,20 +102,42 @@ sensor fault from a firmware fault.
 
 **Pulley test (same flight firmware):** the flight thresholds (250 ms above 1.8 g for liftoff,
 30 m before any pyro fires) cannot trigger on a 2.7 m pulley. With the board on the pad, open the
-Serial Monitor at 115200 baud and type `pulley`:
+Serial Monitor at 115200 baud and type `pulley`. Liftoff then needs only 20 ms above 1.8 g, and
+deployment only 1.5 m of peak altitude.
 
-- Liftoff needs only 20 ms above 1.8 g, and deployment only 1.5 m of peak altitude.
-- LED3 turns **magenta** instead of red while armed, the serial line starts with `PULLEY`, and the
-  log's `pulley` column is 1.
+**How to tell the mode:**
+
+| | Flight mode | Pulley mode |
+|---|---|---|
+| Sound on the pad | Short beep every 5 s (ready) or a beep every second (alarm) | **Jingle Bells**, every 10 s |
+| LED3 while armed | Red | **Magenta** |
+| Serial line | `ARMED \| ...` | `PULLEY ARMED \| ...` |
+| Log column `pulley` | 0 | 1 |
+
+**When pulley mode turns off:** the board always **starts in flight mode**. Pulley mode has to be
+typed again after every power-on:
+
+| What happens | Pulley mode |
+|---|---|
+| Battery connected or RBF inserted (power-on) | Off: starts in flight mode |
+| EN button, or opening the Serial Monitor (resets the DevKit) | Off |
+| Power cut (battery clip or header contact bouncing) | Off |
+| Typing `flight` | Off |
+| Brownout or watchdog reset (an e-match pulls the battery down) | **Stays on**: the board never lost power, the test continues |
+| Unplugging the USB cable (battery connected) | **Stays on**: normally no reset (Jingle Bells confirms it) |
+
+If you hear the short beep or the alarm instead of Jingle Bells, the board is in flight mode
+and a pull will not trigger anything. Type `pulley` again.
+
+**During the test:**
+
 - After each drop, once the board has been still at the bottom for 5 s (and at least 10 s after
-  it fired), it re-arms by itself and LED3 turns magenta again. Wait for magenta before the next
-  pull. All the pulls go into the same log file.
-- Every power-on (RBF, EN button, power cut) returns to flight mode, and `flight` switches back by
-  hand. A brownout keeps pulley mode, so the test goes on when an e-match pulls the battery down.
-  The USB cable can be unplugged after typing `pulley`.
+  it fired), it re-arms by itself and plays Jingle Bells. Wait for it before the next pull. All
+  the pulls go into the same log file.
 - Hold the board at the top for 3 s: after a brownout the board reboots in about 0.3 s, and it
   only fires again while it is still at least 1.5 m up.
-- The pyro channels **fire** at the top: use test loads, not e-matches.
+- The pyro channels **really fire** at the top. Use test loads, or e-matches only where a fire
+  is safe.
 
 Replaying the December pulley logs through the firmware on a PC: flight mode never triggered,
 and pulley mode detected the first pull of `VEGA_0022` and fired at the top.
@@ -177,6 +199,8 @@ On the pad, the buzzer makes one of two sounds, so the board can be checked from
 | Half-second beep every second | **Alarm:** at least one of those checks failed |
 
 The serial status line ends with `READY` or `ALARM:` followed by the first failed check, for example `ALARM: CH2 continuity`. The buzzer is silent in flight.
+
+In pulley test mode the pad sound is **Jingle Bells** instead (see the pulley test above). Flight mode never plays it.
 
 ### Telemetry
 
