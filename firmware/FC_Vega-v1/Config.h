@@ -113,3 +113,4 @@
 // ---------------- Indicators ----------------
 #define LED_BRIGHTNESS            24      // of 255
 #define BUZZER_FREQ_HZ            2700    // MLT-8530 resonance
+#define VBAT_LOW_V                7.0f    // pad alarm below this (9 V battery)

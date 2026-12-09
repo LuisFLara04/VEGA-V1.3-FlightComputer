@@ -138,14 +138,14 @@ The log continues in the same file. The `boot` and `reset_reason` columns show w
 | LED2 | Storage and radio: green = SD + LoRa, yellow = one, red = none |
 | LED3 | State: white = measuring ground, **red = armed**, blue = boost/coast, orange = descent, green = landed |
 
-On the pad, the buzzer beeps the continuity code every 3 s. It works like the RRC3 continuity beeps:
+On the pad, the buzzer makes one of two sounds, so the board can be checked from outside the rocket:
 
-| Beeps | Continuity |
+| Sound | Meaning |
 |---|---|
-| 1 beep | CH1 only |
-| 2 beeps | CH2 only |
-| 3 beeps | Both channels |
-| 1 long beep | No continuity |
+| Short beep every 5 s | **Ready:** armed, BMP180 + MPU-6050 + SD + LoRa OK, CH1 and CH2 continuity, battery ≥ 7.0 V |
+| Half-second beep every second | **Alarm:** at least one of those checks failed |
+
+The serial status line ends with `READY` or `ALARM:` followed by the first failed check, for example `ALARM: CH2 continuity`. The buzzer is silent in flight.
 
 ### Telemetry
 

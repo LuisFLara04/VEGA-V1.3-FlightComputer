@@ -7,8 +7,10 @@
 //   LED3  flight state white = PAD_IDLE (measuring ground), red = ARMED (pyro live),
 //                      blue = BOOST / COAST, orange = DESCENT, green = LANDED
 //
-//   Buzzer on the pad, every 3 s (continuity code, as the RRC3):
-//     1 beep = CH1 only, 2 beeps = CH2 only, 3 beeps = both, 1 long = none
+//   Buzzer on the pad, two sounds only (the serial line names the failed check):
+//     READY  one short beep every 5 s: ARMED, BMP180 + MPU6050 + SD + LoRa OK,
+//            CH1 and CH2 continuity, battery >= VBAT_LOW_V
+//     ALARM  half-second beep every second: any of the above is missing
 //   Silent in flight. After landing: a chirp every 2 s to help find the rocket.
 // =============================================================================
 #pragma once
@@ -62,6 +64,21 @@ static uint32_t stateColor(uint8_t s) {
   }
 }
 
+static float vbatFilt = NAN;   // smoothed so a beep or TX dip does not trip the alarm
+
+// nullptr = ready for flight, otherwise the first check that fails.
+static const char* padCheck(const FlightData& d, bool baroPresent, bool imuPresent) {
+  if (!baroPresent || !d.baroValid) return "BMP180";
+  if (!imuPresent || !d.imuValid)   return "MPU6050";
+  if (!d.sdLogging)                 return "SD";
+  if (!d.loraOk)                    return "LoRa";
+  if (!d.cont1)                     return "CH1 continuity";
+  if (!d.cont2)                     return "CH2 continuity";
+  if (!(vbatFilt >= VBAT_LOW_V))    return "low battery";
+  if (d.state != STATE_ARMED)       return "not armed";
+  return nullptr;
+}
+
 static void statusBegin() {
   pinMode(BUZZER_PIN, OUTPUT);
   digitalWrite(BUZZER_PIN, LOW);
@@ -70,12 +87,11 @@ static void statusBegin() {
 
 static void statusUpdate(const FlightData& d, bool baroPresent, bool imuPresent) {
   static uint32_t lastLedMs = 0, cycleStartMs = 0;
-  static uint8_t beepsLeft = 0;
-  static uint32_t nextBeepMs = 0;
   uint32_t now = millis();
 
   if (now - lastLedMs >= 250) {
     lastLedMs = now;
+    if (!isnan(d.vbat)) vbatFilt = isnan(vbatFilt) ? d.vbat : vbatFilt * 0.9f + d.vbat * 0.1f;
     uint32_t c[3] = {
       levelColor((baroPresent && d.baroValid) + (imuPresent && d.imuValid), 2),
       levelColor(d.sdLogging + d.loraOk, 2),
@@ -87,21 +103,13 @@ static void statusUpdate(const FlightData& d, bool baroPresent, bool imuPresent)
   bool pad = d.state <= STATE_ARMED;
   bool landed = d.state == STATE_LANDED;
   if (!pad && !landed) return;
-  uint32_t period = pad ? 3000 : 2000;
-  if (now - cycleStartMs >= period) {
-    cycleStartMs = now;
-    if (landed) {
-      tone(BUZZER_PIN, BUZZER_FREQ_HZ, 200);
-      return;
-    }
-    uint8_t code = (d.cont1 ? 1 : 0) + (d.cont2 ? 2 : 0);
-    if (code == 0) { tone(BUZZER_PIN, BUZZER_FREQ_HZ, 800); return; }
-    beepsLeft = code;
-    nextBeepMs = now;
+  if (landed) {
+    if (now - cycleStartMs >= 2000) { cycleStartMs = now; tone(BUZZER_PIN, BUZZER_FREQ_HZ, 200); }
+    return;
   }
-  if (beepsLeft && now >= nextBeepMs) {
-    tone(BUZZER_PIN, BUZZER_FREQ_HZ, 120);
-    beepsLeft--;
-    nextBeepMs = now + 370;
+  bool ready = padCheck(d, baroPresent, imuPresent) == nullptr;
+  if (now - cycleStartMs >= (ready ? 5000u : 1000u)) {
+    cycleStartMs = now;
+    tone(BUZZER_PIN, BUZZER_FREQ_HZ, ready ? 100 : 500);
   }
 }

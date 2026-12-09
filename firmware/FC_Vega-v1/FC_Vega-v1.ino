@@ -123,10 +123,13 @@ void loop() {
 
   if (now - lastPrintMs >= SERIAL_STATUS_MS) {
     lastPrintMs = now;
+    const char* alarm = padCheck(fd, baroPresent, imuPresent);
+    char pad[48] = "";
+    if (fd.state <= STATE_ARMED) snprintf(pad, sizeof pad, " | %s%s", alarm ? "ALARM: " : "READY", alarm ? alarm : "");
     Serial.printf("%s | AGL %.1f m (max %.1f) | v %.1f m/s | %.2f g | %.0f Pa %.1f C | VBAT %.2f V | "
-                  "cont %d%d | att %u/%u | SD %d | LoRa %d\n",
+                  "cont %d%d | att %u/%u | SD %d | LoRa %d%s\n",
                   stateName(fd.state), fd.aglM, fd.maxAglM, fd.baroVelMps, fd.accelG, fd.pressurePa,
                   fd.baroTempC, fd.vbat, fd.cont1, fd.cont2, fd.attempts1, fd.attempts2, fd.sdLogging,
-                  fd.loraOk);
+                  fd.loraOk, pad);
   }
 }
