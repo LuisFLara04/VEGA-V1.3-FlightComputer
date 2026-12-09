@@ -75,6 +75,15 @@
 // Re-tune before every flight: OpenRocket burnout-to-apogee time plus margin.
 #define APOGEE_TIMEOUT_MS         20000   // from burnout, deploy anyway
 
+// Power-on reset with an in-flight record (power cut in flight): resume only if,
+// over RESUME_CHECK_MS of barometer data (after RESUME_SETTLE_MS of BMP180
+// warm-up), AGL >= MIN_APOGEE_AGL_M and the vertical speed is >=
+// RESUME_MIN_SPEED_MPS (up or down). A parachute descent is ~5 m/s or more; the
+// pad is ~0 even with a weather change (warm-up drift alone looked like ~2 m/s).
+#define RESUME_SETTLE_MS          500
+#define RESUME_CHECK_MS           1000
+#define RESUME_MIN_SPEED_MPS      3.0f
+
 #define LANDED_ALT_DELTA_M        2.0f
 #define LANDED_STABLE_MS          5000
 
@@ -105,7 +114,8 @@
 #define TLM_FLIGHT_MS             600     // 98-byte packet is ~533 ms on air at SF9
 #define TLM_LANDED_MS             1000
 #define LOG_LANDED_MS             1000    // 1 Hz logging after landing
-#define LOG_FLUSH_MS              1000
+#define LOG_FLUSH_MS              1000    // pad (PAD_IDLE) and after landing
+#define LOG_FLUSH_FLIGHT_MS       200     // ARMED to DESCENT: lose at most 0.2 s on a power cut
 #define LOG_FLUSH_PYRO_MS         100     // during the pyro window
 #define SD_SPI_HZ                 4000000
 #define SD_RETRY_MS               10000   // pad only: SD.begin() blocks ~2 s without a card

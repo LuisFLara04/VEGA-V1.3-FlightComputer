@@ -5,7 +5,8 @@
 // whole flight stays in one file; the boot and reset_reason columns show
 // where the reset happened (time_ms restarts from 0 at each boot).
 // The file is never closed: after landing it keeps logging at 1 Hz until the
-// RBF/battery is removed, and a flush every second keeps the data safe.
+// RBF/battery is removed. Flushed every 200 ms from ARMED to DESCENT (a power
+// cut loses at most 0.2 s), every second otherwise, 100 ms in the pyro window.
 // =============================================================================
 #pragma once
 #include <Arduino.h>
@@ -83,7 +84,8 @@ static void loggerWrite(FlightData& d, bool forceFlush, bool fastFlush) {
     Serial.println("[SD] write failed, logging stopped");
     return;
   }
-  uint32_t every = fastFlush ? LOG_FLUSH_PYRO_MS : LOG_FLUSH_MS;
+  bool armedOrFlying = d.state >= STATE_ARMED && d.state <= STATE_DESCENT;
+  uint32_t every = fastFlush ? LOG_FLUSH_PYRO_MS : armedOrFlying ? LOG_FLUSH_FLIGHT_MS : LOG_FLUSH_MS;
   if (forceFlush || d.ms - lastFlushMs >= every) {
     logFile.flush();
     lastFlushMs = d.ms;

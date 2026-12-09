@@ -27,7 +27,9 @@
 
   In-flight reset (the LASC failure): any reset other than power-on reloads the
   flight record and continues the same flight: same ground reference, same log
-  file, same pyro attempt counts. See Persist.h and flightResume().
+  file, same pyro attempt counts. A power-on reset (power cut) continues it too,
+  but only if the barometer shows the rocket is still high and moving.
+  See Persist.h, stillFlying() and flightResume().
   =============================================================================
 */
 #include <Arduino.h>
@@ -65,6 +67,15 @@ void setup() {
   statusBegin();
   sensorsBegin();
 
+  // Power cut in flight (power-on reset with an in-flight record): resume only
+  // if the barometer says we are still high and moving. Takes ~1.5 s.
+  bool powerLossResume = false;
+  if (!resume && havePowerLossRecord) {
+    powerLossResume = stillFlying(fd, powerLossRecord.groundPa);
+    resolvePowerLoss(powerLossResume);
+    resume = powerLossResume;
+  }
+
   if (resume) {
     for (int k = 0; k < 3; k++) gyroBias[k] = record.gyroBias[k];
     flightResume(fd);                   // also handles a reset on the pad
@@ -81,7 +92,7 @@ void setup() {
   Serial.println();
   Serial.printf("=== VEGA v1.3 FC %s | boot %lu | reset %s | %s ===\n", VEGA_FW_VERSION,
                 (unsigned long)fd.bootCount, resetReasonName(fd.resetReason),
-                resume ? "RESUMED" : "NEW FLIGHT");
+                powerLossResume ? "RESUMED AFTER POWER LOSS" : resume ? "RESUMED" : "NEW FLIGHT");
   Serial.printf("BMP180=%d MPU6050=%d SD=%d LoRa=%d | CH1 cont=%d CH2 cont=%d | VBAT %.2f V\n",
                 baroPresent, imuPresent, fd.sdLogging, fd.loraOk,
                 digitalRead(PYRO1_CONT_PIN), digitalRead(PYRO2_CONT_PIN),

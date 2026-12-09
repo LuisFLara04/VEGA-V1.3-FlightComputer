@@ -8,9 +8,14 @@
 // flash (survives a brownout that wipes RTC memory). Each has a sequence
 // number and a checksum; boot uses the newest valid one.
 //
-// The record is cleared only on a power-on reset, which is what pulling and
-// re-inserting the RBF does (and the EN button, and opening the serial port on
-// the DevKit). Any other reset reason means "we may be flying".
+// Any reset other than power-on means "we may be flying": the record is reused.
+// A power-on reset is what pulling and re-inserting the RBF does (and the EN
+// button, opening the serial port on the DevKit, or a battery contact that
+// bounces). Then the record is cleared, but an in-flight record (BOOST to
+// DESCENT) is kept aside as "cand" in flash. setup() resumes it only if the
+// barometer shows the rocket is high above that flight's ground AND moving
+// (stillFlying() in FlightState.h). On the pad neither is true, even when the
+// weather has changed since the old flight, so a stale record never resumes.
 // =============================================================================
 #pragma once
 #include <Arduino.h>
@@ -34,6 +39,12 @@ static const uint32_t RECORD_MAGIC = 0x56454741;   // "VEGA"
 RTC_NOINIT_ATTR static FlightRecord rtcRecord;
 static FlightRecord record;
 static Preferences prefs;
+static FlightRecord powerLossRecord;     // in-flight record found at a power-on, not trusted yet
+static bool havePowerLossRecord = false;
+
+static bool recordInFlight(const FlightRecord& r) {
+  return r.state >= STATE_BOOST && r.state <= STATE_DESCENT && r.groundPa > 0;
+}
 
 static uint32_t recordChecksum(const FlightRecord& r) {
   const uint8_t* p = (const uint8_t*)&r;
@@ -75,6 +86,21 @@ static bool loadRecord(uint8_t resetReason, uint32_t& bootCount) {
   bool rtcOk = recordValid(rtcRecord);
 
   if (resetReason == ESP_RST_POWERON || (!nvsOk && !rtcOk)) {
+    // Power-on with an in-flight record: keep it aside for stillFlying(). It stays
+    // in "cand" until a boot decides, so a contact that bounces several times
+    // does not lose it.
+    FlightRecord cand{};
+    if (resetReason == ESP_RST_POWERON) {
+      if (nvsOk && recordInFlight(nvs)) {
+        cand = nvs;
+        prefs.putBytes("cand", &cand, sizeof(cand));
+      } else if (prefs.getBytes("cand", &cand, sizeof(cand)) != sizeof(cand)) {
+        cand.magic = 0;
+      }
+    }
+    havePowerLossRecord = recordValid(cand) && recordInFlight(cand);
+    if (havePowerLossRecord) powerLossRecord = cand;
+
     // Overwrite the old flight's record now: if this boot crashes before the
     // next save, the following reset must not resume a flight from another day.
     memset(&record, 0, sizeof(record));
@@ -84,6 +110,16 @@ static bool loadRecord(uint8_t resetReason, uint32_t& bootCount) {
   if (rtcOk && (!nvsOk || rtcRecord.seq >= nvs.seq)) record = rtcRecord;
   else record = nvs;
   return true;
+}
+
+// After stillFlying() decided: continue the kept flight, or forget it for good.
+static void resolvePowerLoss(bool resume) {
+  if (resume) {
+    record = powerLossRecord;
+    saveRecord();
+  }
+  prefs.remove("cand");
+  havePowerLossRecord = false;
 }
 
 static const char* resetReasonName(uint8_t r) {

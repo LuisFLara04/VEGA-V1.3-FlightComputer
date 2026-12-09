@@ -72,6 +72,40 @@ static void flightResume(FlightData& d) {
                 stateName(d.state), groundPa, record.attempts[0], record.attempts[1]);
 }
 
+// Power-on reset with an in-flight record: are we still in the air? Reads the
+// barometer for RESUME_SETTLE_MS + RESUME_CHECK_MS (blocking, from setup()),
+// ignores the settle part, and fits a straight
+// line to the altitude above that flight's ground. Needs height AND motion.
+static bool stillFlying(FlightData& d, float flightGroundPa) {
+  double st = 0, sa = 0, stt = 0, sta = 0;
+  int n = 0;
+  uint32_t t0 = millis(), last = 0;
+  while (millis() - t0 < RESUME_SETTLE_MS + RESUME_CHECK_MS) {
+    if (millis() - last < TICK_MS) { delay(1); continue; }
+    last = millis();
+    d.ms = last;
+    // Fresh temperature every sample: right after power-on the BMP180 warms up and
+    // a 1 s old temperature makes the pressure drift ~20 Pa/s (looks like ~1.8 m/s).
+    bmpHaveTemp = false;
+    readSensors(d);
+    if (!d.baroValid || last - t0 < RESUME_SETTLE_MS) continue;
+    double t = (last - t0) / 1000.0;
+    double agl = altitudeFromPressure(d.pressurePa, flightGroundPa);
+    st += t; sa += agl; stt += t * t; sta += t * agl; n++;
+  }
+  if (n < 20) {
+    Serial.printf("[FSM] power-on check: only %d barometer samples, not resuming\n", n);
+    return false;
+  }
+  double den = n * stt - st * st;
+  float vel = den > 0 ? (n * sta - st * sa) / den : 0;
+  float agl = sa / n;
+  bool flying = agl >= MIN_APOGEE_AGL_M && fabsf(vel) >= RESUME_MIN_SPEED_MPS;
+  Serial.printf("[FSM] power-on check: AGL %.1f m, %.1f m/s -> %s\n", agl, vel,
+                flying ? "STILL FLYING, resuming" : "on the ground, new flight");
+  return flying;
+}
+
 static void updateBaroVelocity(FlightData& d) {
   if (!d.baroValid) return;
   if (!velHaveBase) { velBaseAlt = d.altM; velBaseMs = d.ms; velHaveBase = true; return; }

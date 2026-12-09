@@ -104,7 +104,7 @@ sensor fault from a firmware fault.
 
 `PAD_IDLE → ARMED → BOOST → COAST → APOGEE → DESCENT → LANDED`
 
-- **Pad:** the RBF pin powers the board, so a powered board is **live pyro**. The board measures ground pressure for about 1 s, then waits for liftoff.
+- **Pad:** the RBF pin powers the board, so a powered board is **live pyro**. The board lets the BMP180 settle for 2.5 s, measures ground pressure for about 1 s, then waits for liftoff.
 - **Liftoff:** ≥ 1.8 g for 250 ms, or a barometric climb ≥ 15 m/s for 150 ms if the IMU fails.
 - **Apogee:** 4 falling altitude samples, 50 ms apart, after burnout. A 20 s timeout from burnout deploys anyway. Re-tune `APOGEE_TIMEOUT_MS` from OpenRocket before every flight.
 - **Deployment:** same scheme as IGNIS v5.
@@ -119,7 +119,7 @@ sensor fault from a firmware fault.
 At LASC 2026, IGNIS rebooted when the e-match fired. On reboot, it measured "ground" again in
 the air and started a new log file. VEGA saves a flight record (flight state, ground pressure,
 pyro attempts and log file number) in RTC memory and in flash. After any reset other than a
-power-on (the RBF), it continues the same flight:
+power-on (brownout, watchdog, crash), it continues the same flight:
 
 | Reset during | VEGA continues as |
 |---|---|
@@ -129,6 +129,16 @@ power-on (the RBF), it continues the same flight:
 | On the pad | Normal start: ground pressure is measured again |
 
 The log continues in the same file. The `boot` and `reset_reason` columns show where the reset happened.
+
+**Power cut in flight.** A power-on reset is what the RBF does on the pad, but it is also what a
+battery contact that bounces does in flight (the pulley tests showed this). If the flash still
+holds a flight in boost, coast or descent, VEGA reads the barometer for 1.5 s before deciding:
+
+- **Still flying** (≥ 30 m above that flight's ground **and** climbing or falling at ≥ 3 m/s): it continues the flight as in the table above, in the same log file.
+- **On the ground** (no motion, even if the weather changed the pressure since): it forgets the old flight and starts a new one.
+
+The serial banner then says `RESUMED AFTER POWER LOSS`. While armed and in flight, the log is
+saved to the microSD every 200 ms, so a power cut loses at most 0.2 s of data.
 
 ### Indicators
 
