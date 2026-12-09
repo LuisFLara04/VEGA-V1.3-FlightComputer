@@ -9,6 +9,8 @@
 //     for 150 ms (works with a dead IMU). Pulley test mode: 20 ms and 1.5 m.
 //   - Deployment only after BOOST -> COAST, at apogee (4 falling samples) or
 //     on the apogee timeout, and only if the peak AGL reached MIN_APOGEE_AGL_M.
+//     A lower peak means a false liftoff (pad jerk, barometer glitch): back to
+//     ARMED without firing, so the real launch is still detected.
 //   - After a reboot in descent, firing is permitted only while still
 //     airborne: valid barometer and AGL >= MIN_APOGEE_AGL_M.
 //   - LANDED locks the pyro channels out for good.
@@ -167,7 +169,31 @@ static bool apogeeDetected(FlightData& d) {
   return true;
 }
 
+// Back to ARMED, waiting for a new liftoff: after a false liftoff, or in pulley
+// test mode after landing. Pyro stays as it is (pyroRearm() is separate).
+static void backToArmed(FlightData& d, const char* why) {
+  d.maxAglM = 0;
+  fallCount = 0;
+  fallSum = 0;
+  fallN = 0;
+  boostAbove = false;
+  climbing = false;
+  landedRefAlt = NAN;
+  resumedDescent = false;
+  Serial.printf("[FSM] back to ARMED: %s\n", why);
+  setState(d, STATE_ARMED);
+}
+
 static void startDeployment(FlightData& d, const char* why) {
+  // Peak below the deploy altitude: this was not a flight (a jerk or a barometer
+  // glitch on the pad). Never fire, and do not lock out either: otherwise the
+  // real launch would find the FC already LANDED and nothing would deploy.
+  if (d.maxAglM < minApogeeAgl(d) && groundReady) {
+    Serial.printf("[FSM] APOGEE (%s), peak %.1f m < %.1f m: not a flight\n", why, d.maxAglM,
+                  minApogeeAgl(d));
+    backToArmed(d, "false liftoff");
+    return;
+  }
   setState(d, STATE_APOGEE);
   if (d.maxAglM >= minApogeeAgl(d)) {
     Serial.printf("[FSM] APOGEE (%s), peak %.1f m: deploying\n", why, d.maxAglM);
@@ -256,14 +282,7 @@ static bool flightUpdate(FlightData& d) {
       // Pulley test mode only: back to ARMED for the next pull, in the same log file.
       if (d.pulleyMode) {
         pyroRearm();
-        d.maxAglM = 0;
-        fallCount = 0;
-        boostAbove = false;
-        climbing = false;
-        landedRefAlt = NAN;
-        resumedDescent = false;
-        Serial.println("[FSM] pulley test: re-armed for the next pull");
-        setState(d, STATE_ARMED);
+        backToArmed(d, "pulley test, ready for the next pull");
       }
       break;
   }

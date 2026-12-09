@@ -129,6 +129,7 @@ and pulley mode detected the first pull of `VEGA_0022` and fired at the top.
   - If a channel still reads continuity after its pulse, it is fired again, up to 3 attempts per channel.
   - Both gates are never on at the same time.
 - **Interlock:** no channel fires unless the rocket climbed at least 30 m above the pad.
+- **False liftoff:** if a "flight" peaks below 30 m (a jerk while loading the rail, a barometer glitch), VEGA goes back to ARMED without firing. It used to lock the pyro channels out, so the real launch would have found it already landed and nothing would deploy. In a PC replay, a 300 ms jerk on the pad followed by a 590 m flight deployed at apogee in 50 of 50 runs (0 of 50 before).
 - **After landing:** the pyro channels are locked out. The microSD keeps logging at 1 Hz, LoRa keeps transmitting and the buzzer chirps every 2 s until the RBF is inserted again.
 
 ### In-flight reset
