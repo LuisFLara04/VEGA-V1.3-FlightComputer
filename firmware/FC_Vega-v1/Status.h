@@ -93,28 +93,47 @@ static void statusBegin() {
   ledsBegin();
 }
 
-// "Jingle Bells" (J. Pierpont, 1857, public domain), first line, two octaves up
-// (C7-G7) so it sits near the MLT-8530 resonance and stays loud.
-struct Note { uint16_t hz; uint16_t ms; };
+// "Jingle Bells" (J. Pierpont, 1857, public domain): the whole chorus, so it
+// ends on the home note (C) instead of stopping halfway. Two octaves up (C7-G7)
+// so it sits near the MLT-8530 resonance and stays loud.
+// Durations in eighth notes: 1 = eighth, 2 = quarter, 3 = dotted quarter,
+// 4 = half, 8 = whole.
+enum : uint16_t { N_C7 = 2093, N_D7 = 2349, N_E7 = 2637, N_F7 = 2794, N_G7 = 3136 };
+struct Note { uint16_t hz; uint8_t eighths; };
 static const Note JINGLE[] = {
-  {2637, 150}, {2637, 150}, {2637, 300},                 // jin-gle bells
-  {2637, 150}, {2637, 150}, {2637, 300},                 // jin-gle bells
-  {2637, 150}, {3136, 150}, {2093, 225}, {2349, 75},     // jin-gle all the
-  {2637, 600}};                                          // way
-static const uint8_t JINGLE_LEN = sizeof(JINGLE) / sizeof(JINGLE[0]);
+  // Jin-gle bells, jin-gle bells, jin-gle all the way,
+  {N_E7, 2}, {N_E7, 2}, {N_E7, 4}, {N_E7, 2}, {N_E7, 2}, {N_E7, 4},
+  {N_E7, 2}, {N_G7, 2}, {N_C7, 3}, {N_D7, 1}, {N_E7, 8},
+  // oh what fun it is to ride in a one-horse o-pen sleigh, hey!
+  {N_F7, 2}, {N_F7, 2}, {N_F7, 3}, {N_F7, 1}, {N_F7, 2}, {N_E7, 2}, {N_E7, 2}, {N_E7, 1}, {N_E7, 1},
+  {N_E7, 2}, {N_D7, 2}, {N_D7, 2}, {N_E7, 2}, {N_D7, 4}, {N_G7, 4},
+  // Jin-gle bells, jin-gle bells, jin-gle all the way,
+  {N_E7, 2}, {N_E7, 2}, {N_E7, 4}, {N_E7, 2}, {N_E7, 2}, {N_E7, 4},
+  {N_E7, 2}, {N_G7, 2}, {N_C7, 3}, {N_D7, 1}, {N_E7, 8},
+  // oh what fun it is to ride in a one-horse o-pen sleigh.
+  {N_F7, 2}, {N_F7, 2}, {N_F7, 2}, {N_F7, 2}, {N_F7, 2}, {N_E7, 2}, {N_E7, 2}, {N_E7, 1}, {N_E7, 1},
+  {N_G7, 2}, {N_G7, 2}, {N_F7, 2}, {N_D7, 2}, {N_C7, 8}};
+static const uint8_t  JINGLE_LEN = sizeof(JINGLE) / sizeof(JINGLE[0]);
+static const uint16_t JINGLE_EIGHTH_MS = 110;            // quarter = 220 ms, a lively sleigh-ride tempo
+static const uint16_t JINGLE_GAP_MS = 30;                // silence that separates repeated notes
 static uint8_t  jingleNext = JINGLE_LEN;                 // == JINGLE_LEN: not playing
 static uint32_t jingleNextMs = 0;
 
 static void jingleStart(uint32_t now) { jingleNext = 0; jingleNextMs = now; }
 static void jingleStop() { jingleNext = JINGLE_LEN; }
 
-// Non-blocking: starts the next note when the previous one is over. True while playing.
+// Non-blocking: starts the next note when the previous one's slot is over.
+// True while playing.
 static bool jingleUpdate(uint32_t now) {
-  if (jingleNext >= JINGLE_LEN) return false;
+  if (jingleNext >= JINGLE_LEN) {
+    if ((int32_t)(now - jingleNextMs) < 0) return true; // let the last note ring out
+    return false;
+  }
   if ((int32_t)(now - jingleNextMs) >= 0) {
     const Note& n = JINGLE[jingleNext++];
-    tone(BUZZER_PIN, n.hz, n.ms);
-    jingleNextMs = now + n.ms + 50;                      // short gap between notes
+    uint16_t slot = n.eighths * JINGLE_EIGHTH_MS;
+    tone(BUZZER_PIN, n.hz, slot - JINGLE_GAP_MS);
+    jingleNextMs = now + slot;
   }
   return true;
 }
