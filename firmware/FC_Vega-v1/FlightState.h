@@ -119,7 +119,8 @@ static bool flightUpdate(FlightData& d) {
 
   switch (d.state) {
     case STATE_PAD_IDLE:
-      if (d.baroValid) { groundSum += d.pressurePa; groundN++; }
+      // Skip the warm-up: the first second after boot read ~1.5 m low on the bench.
+      if (d.baroValid && d.ms >= GROUND_SETTLE_MS) { groundSum += d.pressurePa; groundN++; }
       if (groundN >= GROUND_CAL_SAMPLES) {
         groundPa = groundSum / groundN;
         groundReady = true;

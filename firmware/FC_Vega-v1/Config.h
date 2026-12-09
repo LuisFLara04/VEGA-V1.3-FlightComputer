@@ -51,7 +51,8 @@
 #define GYRO_CAL_SAMPLES   200      // gyro bias at boot, board still on the rail
 
 // ---------------- Flight logic (from IGNIS heavy_13 / v5) ----------------
-#define GROUND_CAL_SAMPLES        50      // valid pressure samples (~1 s)
+#define GROUND_SETTLE_MS          2500    // BMP180 drifts ~20 Pa (1.7 m) in its first second
+#define GROUND_CAL_SAMPLES        50      // valid pressure samples (~1 s) after the settle time
 #define GROUND_TRACK_ALPHA        0.002f  // slow ground-pressure tracking while ARMED
 
 #define BOOST_ACCEL_G             1.8f    // above measured pad handling noise
