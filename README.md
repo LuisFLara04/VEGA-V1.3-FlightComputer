@@ -3,13 +3,13 @@
 
 ---
 
-> *A simpler IGNIS, designed and built by the new generation of the electronics division.*
+> *A simpler [IGNIS](https://github.com/IgnitiaRocketLab/IGNIS-v2-FlightComputer), designed and built by the new generation of the electronics division.*
 
 ---
 
 ## What is this?
 
-VEGA is a simplified version of IGNIS v2, Ignitia Rocket Lab's SRAD (Student Researched and
+VEGA is a simplified version of [IGNIS v2](https://github.com/IgnitiaRocketLab/IGNIS-v2-FlightComputer), Ignitia Rocket Lab's SRAD (Student Researched and
 Developed) flight computer. It is designed by the newer members of the electronics division,
 as a modular platform for small rockets and test flights. It is independent of the team's main
 flight computer.
