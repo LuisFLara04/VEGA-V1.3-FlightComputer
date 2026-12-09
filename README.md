@@ -157,6 +157,63 @@ and pulley mode detected the first pull of `VEGA_0022` and fired at the top.
 - **False liftoff:** if a "flight" peaks below 30 m (a jerk while loading the rail, a barometer glitch), VEGA goes back to ARMED without firing. It used to lock the pyro channels out, so the real launch would have found it already landed and nothing would deploy. In a PC replay, a 300 ms jerk on the pad followed by a 590 m flight deployed at apogee in 50 of 50 runs (0 of 50 before).
 - **After landing:** the pyro channels are locked out. The microSD keeps logging at 1 Hz, LoRa keeps transmitting and the buzzer chirps every 2 s until the RBF is inserted again.
 
+### Launch procedure
+
+There is no software arming and no flight/test switch. Whenever the ESP32 has power it runs the
+flight logic, and every power-on starts in **flight mode**. The RBF is the only arming device: with
+the pins inserted the battery is disconnected and the board is off.
+
+| Power | Meaning |
+|---|---|
+| RBF inserted, no USB | Off |
+| USB only (VBAT reads ~2.2 V) | Uploading and bench checks. The flight logic runs, but the pyro channels **cannot fire**: the pyro circuit is powered from VBAT. The buzzer sounds the alarm (low battery). |
+| RBF removed (battery connected, VBAT above 7 V) | **Ready to fly, pyro LIVE** |
+
+There is deliberately no VBAT check that switches the flight logic off: an e-match pulls VBAT down
+to about 5 V, and such a check could disable the flight computer right at deployment.
+
+**Before launch day (in the lab):**
+
+1. Upload the firmware. Nothing has to be changed for flight: pulley mode is cleared at every power-on.
+2. Set `APOGEE_TIMEOUT_MS` in `Config.h` from OpenRocket (burnout-to-apogee time plus a margin). If
+   the rocket goes faster than about Mach 0.7, a Mach lockout is needed first (not implemented yet).
+3. Fresh batteries, microSD inserted, an e-match on CH1 and on CH2.
+4. With the battery connected, check that the board gives the **ready** sound (a short beep every
+   5 s). If it gives the **alarm** (a beep every second), the serial line on USB names the failed
+   check, for example `ALARM: CH2 continuity`.
+5. Assemble the rocket with the **RBF inserted**. The board is off from here on.
+
+**At the launch site:**
+
+1. Rocket on the rail, RBF still inserted.
+2. Remove the RBF only when the launch is close: on a 9 V battery the board lasts a couple of hours
+   at most. From this moment the board is **live pyro**.
+3. Listen. One beep at power-on, then about 3.5 s to measure the ground (5 s if the last bench test
+   ended in the middle of a "flight"), then:
+
+   | Sound | Meaning | Action |
+   |---|---|---|
+   | Short beep every 5 s | Ready (ARMED, everything OK) | Launch |
+   | Half-second beep every second | Alarm: sensor, SD, LoRa, continuity or battery | Insert the RBF and check |
+   | Jingle Bells | Pulley mode: should be impossible after a power-on | Insert the RBF and check |
+
+4. MAGNIS should show the rocket in ARMED.
+5. Nobody touches the flight computer again. Ignition (≥ 1.8 g for 250 ms) starts the flight.
+   A knock on the rail that looks like a liftoff does not fire anything: it peaks below 30 m and
+   the board goes back to ARMED.
+
+**Scrubbed launch:** insert the RBF (the board turns off). Removing it again starts a fresh flight in
+a new log file.
+
+**After landing:** the buzzer chirps every 2 s and LoRa keeps transmitting to help find the rocket.
+The pyro channels are locked out, but treat any charge that did not fire as live and insert the RBF
+before handling the rocket. Each power-on writes a new file, so the flight is the highest-numbered
+`VEGA_xxxx.CSV` (unless the board was powered again after landing).
+
+> **Before the first launch:** LoRa is not starting on the current board (`LoRa=0`), so the buzzer
+> stays in alarm and hides any other fault. Fix the RFM95W first. The brownout when an e-match fires
+> (see Status) delays CH2 by about 0.5 to 1 s; a power hold-up or a 2S LiPo removes it.
+
 ### In-flight reset
 
 At LASC 2026, IGNIS rebooted when the e-match fired. On reboot, it measured "ground" again in
