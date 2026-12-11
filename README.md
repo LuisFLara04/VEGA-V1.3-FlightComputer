@@ -23,14 +23,18 @@ so the team can track the rocket down.
 
 ## Flight Day · December 10, 2026
 
-Ignitia Rocket Lab completed four successful flights across three rockets. VEGA worked as expected aboard NAZTE and flew aboard IGNIS on both launches. The second IGNIS flight was its best to date.
+Ignitia Rocket Lab launched three rockets in four flights. VEGA flew aboard NAZTE and on both IGNIS launches. The second IGNIS flight was its best to date.
 
 | Flight | Rocket | Design altitude | Notes |
 |---|---|---|---|
-| 1 | NAZTE | ~300 m | Developed by one of the new-member teams |
+| 1 | NAZTE | ~300 m | Built by a team of new Ignitia members |
 | 2 | IGNIS | 1 km | Ignitia's main rocket |
-| 3 | HOPE | ~300 m | Developed by the other new-member team |
+| 3 | HOPE | ~300 m | Built by a separate team of new Ignitia members |
 | 4 | IGNIS | 1 km | Second launch of the day |
+
+Mechanical failures prevented parachute deployment on the first three flights. An electronics failure prevented deployment on the fourth. The last microSD record was at 600 m. The team suspects high g-loads may have contributed to the electronics failure.
+
+The VEGA unit from the first flight could not be salvaged. On the second flight, the board survived intact and only the ESP32 module was damaged. VEGA's modular design let the team return that board to service for two more flights.
 
 <table>
   <tr>
