@@ -23,7 +23,7 @@ so the team can track the rocket down.
 
 ## Flight Day · December 10, 2026
 
-Ignitia Rocket Lab launched three rockets in four flights. VEGA flew aboard NAZTE and on both IGNIS launches. The second IGNIS flight was its best to date.
+Ignitia Rocket Lab flew NAZTE, IGNIS, and HOPE, then launched IGNIS a second time. VEGA flew aboard all three rockets. The second IGNIS flight was its best to date.
 
 | Flight | Rocket | Design altitude | Notes |
 |---|---|---|---|
