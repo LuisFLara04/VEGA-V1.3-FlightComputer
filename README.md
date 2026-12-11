@@ -21,6 +21,26 @@ so the team can track the rocket down.
 
 ---
 
+## Flight Day · December 10, 2026
+
+Ignitia Rocket Lab completed four successful flights across three rockets. VEGA worked as expected aboard NAZTE and flew aboard IGNIS on both launches. The second IGNIS flight was its best to date.
+
+| Flight | Rocket | Design altitude | Notes |
+|---|---|---|---|
+| 1 | NAZTE | ~300 m | Developed by one of the new-member teams |
+| 2 | IGNIS | 1 km | Ignitia's main rocket |
+| 3 | HOPE | ~300 m | Developed by the other new-member team |
+| 4 | IGNIS | 1 km | Second launch of the day |
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/flight/2026-12-10/vega-integration.jpg" alt="VEGA installed inside the rocket"></td>
+    <td width="50%"><img src="docs/flight/2026-12-10/ignis-on-the-pad.jpg" alt="IGNIS on the launch pad with two team members"></td>
+  </tr>
+</table>
+
+---
+
 ## Hardware at a Glance
 
 | Block | Component |
@@ -191,7 +211,8 @@ VEGA-v1_FlightComputer/
 │   ├── VegaV1.3.pdf           Schematics
 │   ├── VegaV1.3.step          3D model
 │   ├── Componentes-Vega.xlsx  Parts list
-│   └── ensamble/              Assembly photos
+│   ├── ensamble/              Assembly photos
+│   └── flight/                Flight day photos
 └── fabrication/
     └── GerberVega1.3.zip
 ```
