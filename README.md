@@ -5,6 +5,11 @@
 
 > *A simpler [IGNIS](https://github.com/IgnitiaRocketLab/IGNIS-v2-FlightComputer), designed and built by the new generation of the electronics division.*
 
+<p align="center">
+  <img src="docs/images/avionics-bay.jpg" alt="VEGA v1.3 mounted and wired in the avionics bay" width="480"><br>
+  <em>VEGA v1.3 fully assembled in the avionics bay</em>
+</p>
+
 ---
 
 ## What is this?
@@ -18,6 +23,13 @@ It flies the full mission from the pad to recovery: barometric and inertial sens
 detection, a single parachute deployment with a backup charge, LoRa telemetry to the MAGNIS
 ground station, and flight data logging to microSD. Telemetry and logging stay on after landing,
 so the team can track the rocket down.
+
+VEGA came out of the recruitment challenge for the third generation of Ignitia's electronics
+division: a series of Altium Designer exercises that build up to a complete board. The new members
+then designed VEGA with the IGNIS schematics as a reference and advice from the electronics lead;
+the design is their own.
+
+More about the team and the project: [Ignitia Rocket Lab on Emilio Guadarrama's portfolio](https://emilio-guadarrama-portfolio.vercel.app/projects/ignitia).
 
 ---
 
@@ -39,7 +51,7 @@ The VEGA unit from the first flight could not be salvaged. On the second flight,
 <table>
   <tr>
     <td width="50%"><img src="docs/flight/2026-12-10/vega-integration.jpg" alt="VEGA installed inside the rocket"></td>
-    <td width="50%"><img src="docs/flight/2026-12-10/ignis-on-the-pad.jpg" alt="IGNIS on the launch pad with two team members"></td>
+    <td width="50%"><img src="docs/flight/2026-12-10/ignis-on-the-pad.jpg" alt="Luis Lara and Julián Yáñez with IGNIS on the launch pad"><br><p align="center"><em>Luis Lara and Julián Yáñez, authors of VEGA</em></p></td>
   </tr>
 </table>
 
@@ -179,7 +191,9 @@ supply (a Schottky diode + bulk capacitor ahead of the regulators, or a separate
 
 ---
 
-## Assembly · December 7, 2026
+## Build and Bring-up
+
+### Assembly · December 7, 2026
 
 <table>
   <tr>
@@ -191,6 +205,13 @@ supply (a Schottky diode + bulk capacitor ahead of the regulators, or a separate
     <td width="50%"><img src="docs/ensamble/2026-12-07/placas-en-horno.jpg" alt="Boards in the reflow oven"></td>
   </tr>
 </table>
+
+### Powered on the bench
+
+<p align="center">
+  <img src="docs/images/bench-powered.jpg" alt="Assembled VEGA v1.3 powered on the bench with its status LEDs lit" width="360"><br>
+  <em>Fully populated board, powered, with the three status LEDs lit</em>
+</p>
 
 ---
 
@@ -216,7 +237,8 @@ VEGA-v1_FlightComputer/
 │   ├── VegaV1.3.step          3D model
 │   ├── Componentes-Vega.xlsx  Parts list
 │   ├── ensamble/              Assembly photos
-│   └── flight/                Flight day photos
+│   ├── flight/                Flight day photos
+│   └── images/                README photos
 └── fabrication/
     └── GerberVega1.3.zip
 ```
