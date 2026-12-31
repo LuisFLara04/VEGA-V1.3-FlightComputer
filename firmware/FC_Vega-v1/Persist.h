@@ -1,7 +1,7 @@
 // =============================================================================
 // VEGA v1.3 Flight Computer: Persist.h
 // Flight record that survives a reset, so an in-flight reboot continues the
-// flight instead of starting over (the LASC failure: after the pyro fired the
+// flight instead of starting over (seen on an IGNIS test flight: after the pyro fired the
 // FC rebooted, re-measured "ground" in the air and opened a new log file).
 //
 // Two copies: RTC memory (instant, survives software/watchdog resets) and NVS

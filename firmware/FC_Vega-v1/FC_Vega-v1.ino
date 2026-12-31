@@ -25,7 +25,7 @@
   Telemetry every 600 ms in flight (1 s on the pad and after landing).
   Logging and telemetry never stop, including after landing.
 
-  In-flight reset (the LASC failure): any reset other than power-on reloads the
+  In-flight reset (seen on an IGNIS test flight): any reset other than power-on reloads the
   flight record and continues the same flight: same ground reference, same log
   file, same pyro attempt counts. A power-on reset (power cut) continues it too,
   but only if the barometer shows the rocket is still high and moving.
