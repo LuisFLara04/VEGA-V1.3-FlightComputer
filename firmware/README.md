@@ -144,7 +144,7 @@ VEGA keeps the IGNIS flight thresholds (from the `IGNIS_FC_heavy_13` flight data
 
 | IGNIS | VEGA | Why |
 |---|---|---|
-| LASC (v2.2): a reset in flight restarted everything. It rebooted when the e-match fired, measured "ground" again in the air and opened a new log file, so the descent was lost. v5 added a resume kept in RTC memory only. | The flight record is kept in RTC memory **and** flash, so it also survives a brownout: same flight, same ground, same file. | The LASC failure. |
+| v2.2, on a test flight: a reset in flight restarted everything. It rebooted when the e-match fired, measured "ground" again in the air and opened a new log file, so the descent was lost. v5 added a resume kept in RTC memory only. | The flight record is kept in RTC memory **and** flash, so it also survives a brownout: same flight, same ground, same file. | The reset on that test flight. |
 | A power-on reset always started a new flight. | Resumes after a barometer check (rule 4). | Battery contacts bounce under shock (seen on the pulley). |
 | Ground test mode was a compile switch (`GROUND_TEST_MODE`): reflash for the test, reflash for flight. | Pulley mode is typed on the pad and cleared by every power-on. | No risk of flying with test thresholds. |
 | The log file was closed at landing. | Logging (1 Hz) and telemetry keep going after landing. LoRa at 20 dBm in flight, 17 dBm otherwise. | No GPS on VEGA: the radio signal is how we find the rocket. 20 dBm only in flight because the radio is rated for it only at a low duty cycle. |
